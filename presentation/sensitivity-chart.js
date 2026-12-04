@@ -141,8 +141,9 @@
       canvas.setAttribute('aria-label', next.title + '，横轴为分布模量 q，纵轴为' + next.axis);
       next.series.forEach((series, index) => {
         const item = document.createElement('span'), swatch = document.createElement('i');
-        swatch.className = 'line';
-        swatch.style.borderColor = palette.powder(index);
+        item.className = 'series-name';
+        item.style.setProperty('--series-color', palette.powder(index));
+        swatch.className = 'swatch';
         swatch.setAttribute('aria-hidden', 'true');
         item.append(swatch, series.name);
         legend.append(item);

@@ -328,7 +328,7 @@
     });
     if (pointer && pointer.diameter) {
       var hx = xOf(pointer.diameter, b, dMin, dMax);
-      ctx.strokeStyle = palette.amberDeep || "#6d4710";
+      ctx.strokeStyle = palette.muted;
       ctx.beginPath();
       ctx.moveTo(hx, b.t);
       ctx.lineTo(hx, b.t + b.h);

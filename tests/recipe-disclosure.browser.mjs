@@ -24,6 +24,11 @@ try {
     assert.ok(await page.locator('#result-stale').isHidden());
     assert.match(await page.locator('#step-cpm').textContent(), /^K \d/);
     assert.equal(await page.evaluate(() => !!globalThis.THREE), false);
+    const powderSwitch = page.locator('#powder-legend label').first();
+    await powderSwitch.click();
+    assert.equal(await powderSwitch.locator('input').isChecked(), false);
+    await powderSwitch.locator('input').press('Space');
+    assert.equal(await powderSwitch.locator('input').isChecked(), true);
     // Maximum-packing suggestion: uses the calibrated CPM of the demo and beats the D–F recipe.
     await page.waitForFunction(() => /假设补充粉体/.test(document.querySelector('#packing-addition-status').textContent), null, { timeout: 30000 });
     assert.equal(await page.locator('#packing-state').inputValue(), 'calibrated');
@@ -61,7 +66,15 @@ try {
       assert.ok(await page.locator('#file-source').isVisible());
     } else {
       assert.ok(await page.locator('#export-report').isVisible());
+      const [curveTop, scanTop] = await page.locator('.result-charts .chart-frame')
+        .evaluateAll(frames => frames.map(frame => frame.getBoundingClientRect().top));
+      assert.ok(Math.abs(curveTop - scanTop) <= 1);
+      await page.setViewportSize({ width: 768, height: 844 });
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     }
+    await page.locator('.steps a[data-step=cpm]').click();
+    await page.waitForFunction(() => document.querySelector('.screen-title').textContent === 'CPM 标定与预测');
+    assert.equal(await page.locator('.steps a[aria-current=location]').getAttribute('data-step'), 'cpm');
     assert.deepEqual(errors, []);
     await page.close();
   }

@@ -46,10 +46,10 @@
       const item = document.createElement('li');
       const dot = document.createElement('i');
       dot.className = 'powder-dot';
-      dot.style.backgroundColor = palette.powder(i);
+      item.style.setProperty('--series-color', palette.powder(i));
       dot.setAttribute('aria-hidden', 'true');
       const name = document.createElement('span');
-      name.className = 'recipe-name';
+      name.className = 'recipe-name series-name';
       name.textContent = powder.name;
       const value = document.createElement('b');
       value.textContent = percent(powder.volume);

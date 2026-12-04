@@ -100,7 +100,7 @@
     box.checked = true;
     box.addEventListener('change', () => changed(box.checked));
     swatch.className = 'swatch';
-    swatch.style.backgroundColor = color;
+    group.style.setProperty('--series-color', color);
     swatch.setAttribute('aria-hidden', 'true');
     group.append(box, swatch, label);
     return group;

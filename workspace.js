@@ -194,32 +194,42 @@
     badge.closest('a')?.setAttribute('data-state', state);
   }
 
-  // ---------- header: current section and scroll shadow ----------
+  // ---------- header: current section ----------
   function watchSections() {
-    const links = [...document.querySelectorAll('.steps a[href^="#"]')];
-    const regions = links.map((link) => {
-      const heading = document.querySelector(link.getAttribute('href'));
-      return heading?.closest('form, section.panel, #cpm-section') ?? heading;
-    });
+    const header = document.querySelector('.page-header');
+    const title = header.querySelector('.screen-title');
+    const links = [...header.querySelectorAll('.steps a')];
+    const sections = [
+      ['input-title', 'samples'],
+      ['curve-title', 'grading'],
+      ['packing-title', 'grading'],
+      ['composite-title', 'grading'],
+      ['lab-title', 'lab'],
+      ['cpm-title', 'cpm'],
+    ].map(([id, step]) => ({ heading: document.getElementById(id), step }));
     const mark = () => {
-      // The last region whose top has passed the header line is the one being read.
-      let current = 0;
-      // Side-by-side regions pass the line together; near the top the first step is the one in use.
-      if (scrollY > 40) regions.forEach((region, i) => {
-        if (region && region.getBoundingClientRect().top < 140) current = i;
+      let current = sections[0];
+      const readingLine = header.getBoundingClientRect().bottom + 40;
+      sections.slice(1).forEach(section => {
+        const { heading } = section;
+        if (!heading.getClientRects().length) return;
+        if (heading.id === 'curve-title' && scrollY <= 40 && location.hash !== '#curve-title') return;
+        if (heading.getBoundingClientRect().top <= readingLine) current = section;
       });
-      links.forEach((link, i) => {
-        if (i === current) link.setAttribute('aria-current', 'location');
+      const label = current.step === 'samples' ? sections[1].heading.textContent : current.heading.textContent;
+      if (title.textContent !== label) title.textContent = label;
+      links.forEach(link => {
+        if (link.dataset.step === current.step) link.setAttribute('aria-current', 'location');
         else link.removeAttribute('aria-current');
       });
     };
-    const header = document.querySelector('.page-header');
-    const onScroll = () => {
-      header?.classList.toggle('is-scrolled', scrollY > 4);
+    new ResizeObserver(() => {
+      document.documentElement.style.setProperty('--header-height', header.offsetHeight + 'px');
       mark();
-    };
-    addEventListener('scroll', onScroll, { passive: true });
-    onScroll();
+    }).observe(header);
+    addEventListener('scroll', mark, { passive: true });
+    addEventListener('hashchange', mark);
+    mark();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchSections);
   else watchSections();

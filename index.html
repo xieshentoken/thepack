@@ -49,7 +49,7 @@
 <body>
   <header class="page-header">
     <div class="masthead">
-      <div class="brand"><span class="brand-mark" aria-hidden="true"><i></i></span><h1>Thepack</h1><span class="brand-purpose">颗粒级配</span></div>
+      <div class="brand"><p class="screen-title" aria-hidden="true">级配结果</p><h1>Thepack</h1></div>
       <nav class="steps" aria-label="研究流程">
         <a href="#input-title" data-step="samples"><b aria-hidden="true">1</b><span>样品</span><small id="step-samples">待导入</small></a>
         <a href="#curve-title" data-step="grading"><b aria-hidden="true">2</b><span>级配</span><small id="step-grading">未计算</small></a>
@@ -83,7 +83,6 @@
       <div class="stack gap-12">
         <fieldset class="source-choice">
           <legend class="sr-only">数据来源</legend>
-          <span class="source-indicator" aria-hidden="true"></span>
           <label><input type="radio" name="source" value="files" checked>导入文件</label>
           <label><input type="radio" name="source" value="paste">粘贴数据</label>
           <label><input type="radio" name="source" value="registry" aria-label="从 Registry 选样">Registry 选样</label>
@@ -180,7 +179,7 @@
 
     <section class="panel results stack gap-24" aria-labelledby="curve-title">
       <div class="section-head results-head">
-        <div class="heading stack gap-6"><h2 id="curve-title" tabindex="-1">级配结果</h2><p id="result-context" class="result-context" hidden></p></div>
+        <div class="heading"><h2 id="curve-title" class="sr-only" tabindex="-1">级配结果</h2><p id="result-context" class="result-context" hidden></p></div>
         <div class="cluster export-actions">
           <button id="toggle-recipe" type="button" aria-controls="recipe-details" aria-expanded="false" hidden>
             <span id="recipe-origin" class="recipe-slot" aria-hidden="true"><span id="recipe-strip" class="recipe-strip"></span></span>
@@ -197,7 +196,6 @@
       </div>
       <p id="result-stale" class="stale" role="status" hidden>结果已过期，请重新计算。</p>
       <div id="empty" class="empty">
-        <span class="empty-mark" aria-hidden="true"><i></i><i></i><i></i></span>
         <p class="empty-title">从粒度分布开始</p>
         <p id="empty-text" class="hint">输入通过格式检查后，即可计算候选级配。</p>
         <ol class="empty-steps" aria-label="开始步骤">
@@ -286,19 +284,21 @@
               <div class="chart-frame"><canvas id="chart-sensitivity" tabindex="0" role="img" aria-describedby="trend-readout"></canvas></div>
               <p id="trend-readout" class="hint chart-readout" aria-live="polite"></p>
             </div>
-            <p id="sensitivity-status" role="status" class="hint"></p>
-            <details id="scan-options" class="scan-options">
-              <summary>调整扫描参数</summary>
-              <div class="details-body stack gap-6">
-                <fieldset id="sensitivity-controls" class="field-grid science-grid"><legend class="sr-only">扫描参数</legend>
-                  <label>q 取值<input id="scan-q" value="0.20:0.025:0.50" aria-describedby="scan-q-help"></label>
-                  <label>自定 Dmin（μm）<input id="scan-min" type="number" min="0" step="any"></label>
-                  <label>自定 Dmax（μm）<input id="scan-max" type="number" min="0" step="any"></label>
-                  <button id="run-sensitivity" type="button" data-icon="run">运行扫描</button>
-                </fieldset>
-                <p id="scan-q-help" class="hint">逗号分隔，或写成 起点:步长:终点。最多 25 个取值。</p>
-              </div>
-            </details>
+            <div class="stack gap-6">
+              <p id="sensitivity-status" role="status" class="hint"></p>
+              <details id="scan-options" class="scan-options">
+                <summary>调整扫描参数</summary>
+                <div class="details-body stack gap-6">
+                  <fieldset id="sensitivity-controls" class="field-grid science-grid"><legend class="sr-only">扫描参数</legend>
+                    <label>q 取值<input id="scan-q" value="0.20:0.025:0.50" aria-describedby="scan-q-help"></label>
+                    <label>自定 Dmin（μm）<input id="scan-min" type="number" min="0" step="any"></label>
+                    <label>自定 Dmax（μm）<input id="scan-max" type="number" min="0" step="any"></label>
+                    <button id="run-sensitivity" type="button" data-icon="run">运行扫描</button>
+                  </fieldset>
+                  <p id="scan-q-help" class="hint">逗号分隔，或写成 起点:步长:终点。最多 25 个取值。</p>
+                </div>
+              </details>
+            </div>
           </figure>
         </div>
         <div class="stack gap-6 source-notes">

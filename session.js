@@ -161,6 +161,11 @@
       const book = typeof module === 'object' ? require('./experiments/book.js') : globalThis.ThepackBook;
       restored.experimentBook = book.restore(current.experimentBook);
     }
+    if (current.packing !== undefined) {
+      const p = current.packing;
+      if (!p || typeof p !== 'object' || Array.isArray(p) || typeof p.state !== 'string' || typeof p.maxSize !== 'string' ||
+        !strings(p.powders, 3)) throw new Error('方案中的堆积建议设置无效。');
+    }
     const view = current.experimentView;
     const optionalText = ['qList', 'replicates', 'batch', 'resVolume', 'resMass'];
     if (view !== undefined && (!view || !['loose', 'tapped', 'wet'].includes(view.mode) || typeof view.protocol !== 'string' ||

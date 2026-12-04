@@ -260,3 +260,46 @@ test('binary CPM agrees with the positive root of the two-class compaction equat
   };
   assert.ok(Math.abs(CPM.predict([fine, coarse], [1 - x, x], model) - reference) < 1e-12);
 });
+
+test('packing suggestions: prior β reproduces the single-powder φ, the optimum beats a grid and the D-F recipe', () => {
+  const P = require('../science/packing.js');
+  const lin = (lo, hi) => Array.from({ length: 31 }, (_, i) => ({ size: lo * (hi / lo) ** (i / 30), value: (100 * i) / 30 }));
+  const ds = [model.makeDistribution('coarse', lin(40, 200), 'cumulative'), model.makeDistribution('fine', lin(2, 12), 'cumulative')];
+  const parts = ds.map((d) => ({ key: P.keyOf(d) }));
+  const advice = P.advise(ds, { k: 4.1, phis: [0.58, null], reference: [0.6, 0.4] });
+  assert.ok(Math.abs(advice.singles[0] - 0.58) < 1e-9);
+  assert.ok(Math.abs(advice.singles[1] - P.DEFAULT_PHI) < 1e-9);
+  assert.deepEqual(advice.assumed, [false, true]);
+  let best = 0;
+  for (let i = 0; i <= 1000; i++) best = Math.max(best, CPM.predict(parts, [i / 1000, 1 - i / 1000], advice.model));
+  assert.ok(Math.abs(advice.phi - best) < 1e-6, advice.phi + ' vs ' + best);
+  assert.ok(advice.phi >= advice.reference);
+  assert.ok(advice.spread[0][0] <= advice.weights[0] + 1e-9 && advice.spread[0][1] >= advice.weights[0] - 1e-9);
+  // Bounds carry through.
+  const capped = P.advise(ds, { k: 4.1, bounds: [{ max: 0.5 }, null] });
+  assert.ok(capped.weights[0] <= 0.5 + 1e-12);
+  // An impossible single φ for this K is reported, not silently clamped.
+  assert.throws(() => P.advise(ds, { k: 4.1, phis: [0.99, null] }), /无法达到/);
+  // A calibrated model replaces the prior.
+  const calibrated = { k: 6, powders: advice.model.powders };
+  assert.equal(P.advise(ds, { k: 4.1, calibrated }).k, 6);
+});
+
+test('compiled CPM predictor equals predict; extra-powder scan respects the size cap and finds the fine filler', () => {
+  const P = require('../science/packing.js');
+  const lin = (lo, hi) => Array.from({ length: 31 }, (_, i) => ({ size: lo * (hi / lo) ** (i / 30), value: (100 * i) / 30 }));
+  const coarse = [model.makeDistribution('coarse', lin(40, 200), 'cumulative')];
+  const advice = P.advise(coarse, { k: 9 });
+  const parts = [{ key: 'coarse' }, { key: 'x' }];
+  const mdl = { k: 9, powders: new Map([['coarse', advice.model.powders.get('coarse')], ['x', { beta: 0.6, sizes: P.strata(P.lognormal(5, 0.5)) }]]) };
+  const fast = CPM.compile(parts, mdl);
+  for (const y of [0, 0.1, 0.37, 0.8, 1]) assert.ok(Math.abs(fast([1 - y, y]) - CPM.predict(parts, [1 - y, y], mdl)) < 1e-12);
+  const suggestion = P.suggestAddition(coarse, { ...advice, points: 13 });
+  assert.ok(suggestion.finer && suggestion.finer.gain > 0.05, 'a fine filler should add > 5 pp');
+  assert.ok(suggestion.finer.d50 < model.quantile(coarse[0], 0.5));
+  assert.ok(suggestion.finer.share > 0 && suggestion.finer.share < 1);
+  const cap = 150;
+  const limited = P.suggestAddition(coarse, { ...advice, maxSize: cap, points: 13 });
+  assert.ok(limited.rows.every((r) => r.d99 <= cap * 1.001));
+  assert.equal(limited.coarser, null);
+});

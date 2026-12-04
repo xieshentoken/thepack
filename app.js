@@ -167,7 +167,7 @@
     });
   }
 
-  function checkParameters() {
+  function checkParameters({ keepSavedResult = false } = {}) {
     resolved = null;
     parameterError.hidden = true;
     parameterFields.forEach(field => field.removeAttribute('aria-invalid'));
@@ -202,6 +202,8 @@
     const validDensities = densityFields.isValid();
     calculate.disabled = !resolved || !validDensities;
     if (!validDensities) sampleDetails.open = true;
+    // While reopening a plan, keep its saved result visible until its files have been checked.
+    if (keepSavedResult) return;
     const current = computed && calculationSnapshot();
     setStale(legacySession || (computed !== null && (!current || fingerprint(current, !!computed.distributions[0].observations) !== computedKey)), legacySession);
   }
@@ -245,7 +247,7 @@
     if (autoCalculate && resolved) settings.requestSubmit();
   }
 
-  function recheck({ delay = 0, autoCalculate = false, restoredDensities, keepDetails } = {}) {
+  function recheck({ delay = 0, autoCalculate = false, restoredDensities, keepDetails, keepSavedResult = false } = {}) {
     const expected = ++revision;
     clearTimeout(timer);
     inspectionPending = true;
@@ -259,7 +261,7 @@
     entries.replaceChildren();
     byId('error').hidden = true;
     renderConstraints();
-    checkParameters();
+    checkParameters({ keepSavedResult });
     stepSamples();
     async function run() {
       try {
@@ -273,6 +275,7 @@
       } finally {
         if (expected === revision) {
           inspectionPending = false;
+          if (!inspection) checkParameters();
           updateSaveState();
           stepSamples();
         }
@@ -428,7 +431,7 @@
         updateSource();
         if (previous) render(previous, snapshot);
         else clear('输入通过格式检查后，即可计算候选级配。');
-        recheck({ restoredDensities: new Map(current.densities) });
+        recheck({ restoredDensities: new Map(current.densities), keepSavedResult: !!previous && !legacy });
         if (fromAutosave) {
           sessionMessage('已恢复上次自动保存的工作。导出方案 JSON 可长期保存。');
         } else {

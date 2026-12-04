@@ -138,14 +138,14 @@
       ctx.fillRect(0, 0, b.width, b.height);
       if (!result) {
         ctx.fillStyle = palette.muted;
-        ctx.font = (13 * b.dpr) + "px sans-serif";
+        ctx.font = (13 * b.dpr) + "px " + palette.font;
         ctx.fillText("计算后在此绘制。", b.l, b.t + 24 * b.dpr);
         return;
       }
       if (kind === "cumulative") drawCumulative(ctx, b, result, powderOn, activeBand(), pointer);
       else drawFrequency(ctx, b, result, activeBand());
       ctx.fillStyle = palette.muted;
-      ctx.font = (12 * b.dpr) + "px system-ui, sans-serif";
+      ctx.font = (12 * b.dpr) + "px " + palette.font;
       ctx.textAlign = "left";
       ctx.textBaseline = "alphabetic";
       ctx.fillText(kind === "cumulative" ? "累计体积通过率（%）" : "区间体积占比（%）", 8 * b.dpr, 16 * b.dpr);
@@ -272,7 +272,7 @@
     }
     ctx.strokeStyle = palette.grid;
     ctx.lineWidth = 1 * dpr;
-    ctx.font = (11 * dpr) + "px sans-serif";
+    ctx.font = (11 * dpr) + "px " + palette.font;
     ctx.fillStyle = palette.muted;
     ctx.textAlign = "right";
     ctx.textBaseline = "middle";
@@ -317,7 +317,7 @@
     strokeSeries(ctx, b, result.curve.diameters, result.curve.blend, dMin, dMax, palette.blend, 2.4 * dpr, []);
 
     ctx.setLineDash([]);
-    ctx.strokeStyle = palette.ink;
+    ctx.strokeStyle = palette.muted;
     ctx.lineWidth = 1 * dpr;
     [result.dMin, result.dMax].forEach(function (d) {
       var x = xOf(d, b, dMin, dMax);
@@ -347,33 +347,39 @@
     for (i = 0; i < result.bands.length; i++) {
       maxV = Math.max(maxV, result.bands[i].blendVol, result.bands[i].targetVol);
     }
-    var yMax = niceCeil(maxV * 1.08);
-    ctx.font = (11 * dpr) + "px sans-serif";
+    // Ticks step in 1-2-5 percentage points so every label is a whole, evenly spaced value.
+    var step = niceStep(maxV * 1.08 / 4);
+    var yMax = step * Math.ceil(maxV * 1.08 / step);
+    ctx.font = (11 * dpr) + "px " + palette.font;
     ctx.fillStyle = palette.muted;
     ctx.textAlign = "right";
     ctx.textBaseline = "middle";
     ctx.strokeStyle = palette.grid;
     ctx.lineWidth = 1 * dpr;
-    var steps = 4;
+    var steps = Math.round(yMax / step);
     for (i = 0; i <= steps; i++) {
-      var val = yMax * i / steps;
+      var val = step * i;
       var y = b.t + b.h - (val / yMax) * b.h;
       ctx.beginPath();
       ctx.moveTo(b.l, y);
       ctx.lineTo(b.l + b.w, y);
       ctx.stroke();
-      ctx.fillText((val * 100).toFixed(0), b.l - 6 * dpr, y);
+      ctx.fillText(String(Number((val * 100).toPrecision(4))), b.l - 6 * dpr, y);
     }
     var n = result.bands.length;
     var slot = b.w / n;
-    var barW = Math.max(2, slot * 0.62);
+    var barW = Math.max(2, slot * 0.7);
     for (i = 0; i < n; i++) {
       var band = result.bands[i];
       var x = b.l + i * slot + (slot - barW) / 2;
       var h = (band.blendVol / yMax) * b.h;
       ctx.fillStyle = palette.band(i);
-      ctx.globalAlpha = bandIndex == null || bandIndex === i ? 0.92 : 0.35;
-      ctx.fillRect(x, b.t + b.h - h, barW, h);
+      ctx.globalAlpha = bandIndex == null || bandIndex === i ? 1 : 0.35;
+      // Data end rounded (4 px), base square on the axis.
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(x, b.t + b.h - h, barW, h, [Math.min(4 * dpr, h, barW / 2), Math.min(4 * dpr, h, barW / 2), 0, 0]);
+      else ctx.rect(x, b.t + b.h - h, barW, h);
+      ctx.fill();
       ctx.globalAlpha = 1;
       var ty = b.t + b.h - (band.targetVol / yMax) * b.h;
       ctx.strokeStyle = palette.target;
@@ -391,7 +397,7 @@
     ctx.fillStyle = palette.muted;
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
-    ctx.font = (10 * dpr) + "px sans-serif";
+    ctx.font = (10 * dpr) + "px " + palette.font;
     var labelEvery = n > 14 ? 3 : n > 8 ? 2 : 1;
     for (i = 0; i < n; i += labelEvery) {
       var label = result.bands[i].dLo === null ? "细端" : result.bands[i].dHi === null ? "粗端" : fmt(result.bands[i].dLo);
@@ -415,11 +421,15 @@
     ctx.setLineDash([]);
   }
 
+  // Markers carry a 2 px surface ring so they stay legible where they overlap lines.
   function dot(ctx, x, y, color, r) {
     ctx.beginPath();
     ctx.fillStyle = color;
+    ctx.strokeStyle = palette.ring;
+    ctx.lineWidth = r / 2;
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
+    ctx.stroke();
   }
 
   // Decade gridlines labelled 1, 10, 100…; minor gridlines at 2–9. Over narrow ranges 2 and 5 are labelled too.
@@ -450,12 +460,11 @@
     return String(Number(v.toPrecision(3)));
   }
 
-  function niceCeil(x) {
-    if (!(x > 0)) return 0.1;
+  function niceStep(x) {
+    if (!(x > 0)) return 0.05;
     var e = Math.pow(10, Math.floor(Math.log10(x)));
     var m = x / e;
-    var n = m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10;
-    return n * e;
+    return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * e;
   }
 
   root.ThepackCharts = {

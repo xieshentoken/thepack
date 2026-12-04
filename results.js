@@ -13,10 +13,12 @@
   const experiments = globalThis.ThepackExperiments.setup();
   const sensitivity = globalThis.ThepackSensitivityView.setup(experiments.candidate);
   const composite = globalThis.ThepackCompositeView.setup();
+  const packing = globalThis.ThepackPackingView.setup({ onAddRecipe: experiments.addCustom });
   const palette = globalThis.Thepack.palette;
   const boundText = { min: '达最小', max: '达最大', fixed: '锁定' };
   let snapshotNow = null;
   let cpm = null;
+  let packingCalibrated = false; // the packing tile already shows the calibrated φ of the current recipe
   const recipeButton = byId('toggle-recipe');
   const disclosure = globalThis.ThepackRecipeDisclosure.mount(document, sensitivity.showDetails);
   let alternatives = null;
@@ -100,8 +102,8 @@
     const parts = snapshotNow && report ? snapshotNow.distributions.map(d => ({ key: d.sampleKey || d.name })) : null;
     const weights = report?.recipe.map(p => p.volume);
     const usable = cpm && parts && parts.every((p, i) => !(weights[i] > 0) || cpm.model.powders.has(p.key));
-    tile.hidden = !usable;
-    composite.setCPM(usable ? globalThis.ThepackCPM.predict(parts, weights, cpm.model) : null, cpm?.label ?? '');
+    tile.hidden = !usable || packingCalibrated;
+    composite.setCPM(cpm);
     if (!usable) return;
     const phi = globalThis.ThepackCPM.predict(parts, weights, cpm.model);
     byId('cpm-phi').textContent = percent(phi);
@@ -119,6 +121,10 @@
     const single = result.recipe.length === 1;
     byId('empty').hidden = true;
     byId('report').hidden = false;
+    // Replay the staggered entrance for each new result (CSS honours reduced motion).
+    byId('report').classList.remove('is-entering');
+    void byId('report').offsetWidth;
+    byId('report').classList.add('is-entering');
     recipeButton.hidden = false;
     disclosure.close();
     byId('result-context').hidden = false;
@@ -147,11 +153,12 @@
     disclosure.setRecipe(result.recipe, byId('recipe').rows);
     presentation = view.show(result, distributions);
     const worst = worstBand(presentation.bands);
-    byId('worst-band').textContent = intervalText(worst, shortSize) + ' μm';
-    byId('worst-note').textContent = '当前 ' + percent(worst.blendVol) + ' · 目标 ' + percent(worst.targetVol) +
+    byId('worst-band').textContent = intervalText(worst, shortSize);
+    byId('worst-note').textContent = 'μm · 当前 ' + percent(worst.blendVol) + ' · 目标 ' + percent(worst.targetVol) +
       (worst.delta > 0 ? ' · 偏少' : ' · 偏多');
     renderAlternatives(snapshot);
     composite.set(snapshot, result);
+    packing.set(snapshot, result);
     renderCPM();
     const heading = byId('band-head');
     while (heading.cells.length > 4) heading.deleteCell(-1);
@@ -188,12 +195,13 @@
     experiments.set(null,null);
     sensitivity.set(null);
     composite.set(null, null);
+    packing.set(null, null);
     presentation = null;
     snapshotNow = null;
     alternatives = null;
     byId('cpm-metric').hidden = true;
     workspace.step('grading', '未计算');
-    byId('empty').textContent = message;
+    byId('empty-text').textContent = message;
     byId('empty').hidden = false;
     byId('report').hidden = true;
     byId('export-report').disabled = true;
@@ -211,6 +219,7 @@
     experiments.setStale(stale);
     sensitivity.setStale(stale);
     composite.setStale(stale);
+    packing.setStale(stale);
     byId('alternatives-table').querySelectorAll('button').forEach(button => { button.disabled = stale; });
     if (report) workspace.step('grading', stale ? '已过期' : 'RMSE ' + report.rmse.toFixed(2), stale ? 'stale' : 'done');
   }
@@ -265,7 +274,7 @@
     const notes = ['fine-note', 'image-note', 'laser-note'].map(byId)
       .filter(note => !note.hidden).map(note => note.textContent);
     const html = globalThis.ThepackReport.build({ result: presentation, stale, notes,
-      sensitivity: sensitivity.report(), sections: [alternativesSection(), composite.report(), evidence,
+      sensitivity: sensitivity.report(), sections: [packing.report(), alternativesSection(), composite.report(), evidence,
         ...experiments.report()].filter(Boolean),
       curve: view.curvePNG(), visiblePowders: view.visiblePowders(),
       frequency: view.frequencyPNG(), preview: view.previewPNG(), previewNote: view.previewNote() });
@@ -280,20 +289,27 @@
         : ['去除 ' + row.name, ...row.weights.map(percent), row.rmse.toFixed(2), row.delta.toFixed(2)]) };
   }
 
+  workspace.on('packing', detail => {
+    packingCalibrated = !!detail?.calibrated;
+    composite.setPacking(detail);
+    if (report && snapshotNow) renderCPM();
+  });
+  workspace.on('composite-source', source => composite.useSource(source));
   workspace.on('cpm', detail => {
     cpm = detail;
     sensitivity.setCPM(detail);
     if (report) renderCPM();
-    else composite.setCPM(null, '');
+    else composite.setCPM(null);
   });
 
   function study() {
     return { experimentBook: experiments.get(), experimentView: experiments.settings(),
-      sensitivity: sensitivity.settings(), composite: composite.settings() };
+      sensitivity: sensitivity.settings(), composite: composite.settings(), packing: packing.settings() };
   }
   function restoreStudy(current) {
     experiments.restore(current.experimentBook, current.experimentView);
     sensitivity.restore(current.sensitivity);
+    packing.restore(current.packing);
     composite.restore(current.composite);
   }
   globalThis.DFResults = { study, restoreStudy, clear, render, setStale, download, downloadBlob, sizeText };

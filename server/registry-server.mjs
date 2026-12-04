@@ -10,10 +10,11 @@ const app = fileURLToPath(new URL('../', import.meta.url));
 const assets = new Set([
   'index.html', 'style.css', 'README.md', 'CHANGELOG.md', 'app.js', 'model.js', 'csv.js', 'laser-report.js', 'xlsx.js',
   'design/DESIGNRULE.md', ...['thepack-desktop.png','thepack-mobile.png','thepack-recipe.png','thepack-disclosure.webp',
-    'thepack-composite.png','thepack-lab.png']
+    'thepack-composite.png','thepack-lab.png','thepack-packing.png']
     .map(name => 'design/previews/' + name),
   'bettersize-report.js', 'zip.js', 'input.js', 'file-import.js', 'density-fields.js', 'session.js', 'results.js',
   'workspace.js', 'science/stats.js', 'science/composite.js', 'presentation/composite-view.js',
+  'science/packing.js', 'presentation/packing-view.js',
   'test_dataset/示例堆积实验方案.json',
   'science/sensitivity.js', 'presentation/sensitivity-view.js', 'presentation/table.js', 'science/observations.js', 'presentation/observation-fields.js', 'registry/curve.js', 'registry/picker.js', 'vendor/three/three.min.js',
   ...['book','cpm','comparison','editor'].map(name => 'experiments/' + name + '.js'),

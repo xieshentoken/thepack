@@ -115,12 +115,14 @@
 
     byId('run-cpm').onclick = () => {
       byId('cpm-status').textContent = '正在标定，并用参数自助法估计 K 的区间…';
+      byId('cpm-status').setAttribute('aria-busy', 'true');
       byId('run-cpm').disabled = true;
       // Let the status paint before the calibration occupies the main thread.
       setTimeout(calibrateNow, 30);
     };
     function calibrateNow(restoring = false) {
       byId('run-cpm').disabled = false;
+      byId('cpm-status').removeAttribute('aria-busy');
       try {
         const result = CPM.evaluate(getBook(), groups);
         if (!result.predictions) {

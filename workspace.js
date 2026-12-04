@@ -170,6 +170,14 @@
     }
   }
 
+  // Switching tabs or minimising is a good moment to write pending edits without waiting for the debounce.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden' && timer) {
+      clearTimeout(timer);
+      autosave();
+    }
+  });
+
   addEventListener('beforeunload', (event) => {
     // Unsaved edits are kept locally once autosave has caught up; warn only while it has not.
     if (dirty || pending || autosaveError) {
@@ -185,6 +193,36 @@
     badge.textContent = text;
     badge.closest('a')?.setAttribute('data-state', state);
   }
+
+  // ---------- header: current section and scroll shadow ----------
+  function watchSections() {
+    const links = [...document.querySelectorAll('.steps a[href^="#"]')];
+    const regions = links.map((link) => {
+      const heading = document.querySelector(link.getAttribute('href'));
+      return heading?.closest('form, section.panel, #cpm-section') ?? heading;
+    });
+    const mark = () => {
+      // The last region whose top has passed the header line is the one being read.
+      let current = 0;
+      // Side-by-side regions pass the line together; near the top the first step is the one in use.
+      if (scrollY > 40) regions.forEach((region, i) => {
+        if (region && region.getBoundingClientRect().top < 140) current = i;
+      });
+      links.forEach((link, i) => {
+        if (i === current) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      });
+    };
+    const header = document.querySelector('.page-header');
+    const onScroll = () => {
+      header?.classList.toggle('is-scrolled', scrollY > 4);
+      mark();
+    };
+    addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchSections);
+  else watchSections();
 
   globalThis.ThepackWorkspace = {
     emit, on, store, offerAutosave, markDirty, markExported, quietly, step,

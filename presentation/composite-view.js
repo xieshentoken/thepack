@@ -8,12 +8,14 @@
   const pct = (x) => (x === null || x === undefined ? '—' : (100 * x).toFixed(2) + '%');
   const grams = (x) => (x === null ? '—' : x.toFixed(x < 10 ? 3 : 2));
   const ROLES = { thermal: '导热（电绝缘）', conductive: '导电', other: '其他' };
-  const FIELDS = ['matrix-name', 'matrix-density', 'loading-value', 'loading-basis', 'batch-mass', 'batch-basis',
+  const FIELDS = ['composite-source', 'matrix-name', 'matrix-density', 'loading-value', 'loading-basis', 'batch-mass', 'batch-basis',
     'matrix-k', 'shape-factor', 'phim-source', 'phim-value'];
 
   function setup() {
-    let snapshot = null, result = null, stale = false, cpmPhi = null, cpmLabel = '';
+    let snapshot = null, result = null, stale = false, cpm = null, cpmLabel = '';
+    let manualPhi = ''; // Kept independently from the displayed CPM prediction.
     let powderDrafts = new Map(); // name → [role, k]
+    let packing = null; // weights from the maximum-packing suggestion
     let last = null;
 
     const number = (id) => {
@@ -22,9 +24,10 @@
     };
 
     function powders() {
+      const usePacking = byId('composite-source').value === 'packing' && packing;
       return result.recipe.map((p, i) => ({
         name: p.name,
-        volume: p.volume,
+        volume: usePacking ? packing.weights[i] : p.volume,
         density: p.density,
         role: powderDrafts.get(p.name)?.[0] || 'thermal',
         k: Number(powderDrafts.get(p.name)?.[1]) || null,
@@ -53,6 +56,13 @@
       if (!result) {
         byId('composite-table').replaceChildren();
         summary.textContent = '';
+        updatePhi(null);
+        return;
+      }
+      if (byId('composite-source').value === 'packing' && !packing) {
+        byId('composite-table').replaceChildren();
+        summary.textContent = '最大堆积建议暂不可用，请检查建议设置，或选择级配拟合配比。';
+        updatePhi(null);
         return;
       }
       const list = powders();
@@ -108,11 +118,13 @@
         byId('export-composite').disabled = stale;
       }
       // Lewis–Nielsen
-      const phiMax = byId('phim-source').value === 'cpm' && cpmPhi !== null ? cpmPhi : number('phim-value');
-      if (byId('phim-source').value === 'cpm' && cpmPhi !== null) byId('phim-value').value = cpmPhi.toFixed(4);
+      const phiMax = updatePhi(list);
       const km = number('matrix-k');
       const withK = list.filter((p) => p.volume > 0);
-      if (formulation && km !== null && phiMax !== null) {
+      if (formulation && byId('phim-source').value === 'cpm' && phiMax === null) {
+        ln.textContent = cpm ? '已标定的 CPM 未覆盖当前填料配比，无法预测 φm。请选择其他配比或手动输入。'
+          : 'CPM 模型暂不可用，请先标定，或选择手动输入 φm。';
+      } else if (formulation && km !== null && phiMax !== null) {
         if (withK.some((p) => !(p.k > 0))) {
           ln.textContent = '在上表为占比大于零的每种粉体填写导热系数后估算。';
         } else {
@@ -139,6 +151,25 @@
       }
     }
 
+    // Always evaluate the selected filler fractions with the calibrated model, even when the
+    // packing suggestion itself used an uncalibrated placing-state prior.
+    function updatePhi(list) {
+      const parts = snapshot?.distributions.map(d => ({ key: d.sampleKey || d.name }));
+      const usable = cpm && parts && list && list.some(p => p.volume > 0) &&
+        parts.every((p, i) => !(list[i].volume > 0) || cpm.model.powders.has(p.key));
+      const phi = usable ? globalThis.ThepackCPM.predict(parts, list.map(p => p.volume), cpm.model) : null;
+      const option = byId('phim-source').querySelector('option[value=cpm]');
+      option.disabled = !usable;
+      option.textContent = usable ? 'CPM 预测 · ' + cpmLabel : 'CPM 预测（待标定或未覆盖当前配比）';
+      const automatic = byId('phim-source').value === 'cpm';
+      byId('phim-value').readOnly = automatic;
+      byId('phim-value').value = automatic ? (phi === null ? '' : phi.toFixed(4)) : manualPhi;
+      return automatic ? phi : number('phim-value');
+    }
+
+    byId('phim-value').addEventListener('input', () => {
+      if (byId('phim-source').value === 'manual') manualPhi = byId('phim-value').value;
+    });
     FIELDS.forEach((id) => byId(id).addEventListener(byId(id).tagName === 'SELECT' ? 'change' : 'input', compute));
     byId('export-composite').addEventListener('click', () => {
       if (!last || stale) return;
@@ -159,24 +190,21 @@
         stale = value;
         byId('export-composite').disabled = value || !last;
       },
-      setCPM(phi, label) {
-        cpmPhi = phi;
-        cpmLabel = label;
-        const option = byId('phim-source').querySelector('option[value=cpm]');
-        option.disabled = phi === null;
-        option.textContent = phi === null ? 'CPM 预测（待标定）' : 'CPM 预测 · ' + label;
-        if (phi === null && byId('phim-source').value === 'cpm') byId('phim-source').value = 'manual';
+      setCPM(detail) {
+        cpm = detail;
+        cpmLabel = detail?.label ?? '';
         compute();
       },
       settings() {
         const out = Object.fromEntries(FIELDS.map((id) => [id, byId(id).value]));
+        out['phim-manual'] = manualPhi;
         out.powders = [...powderDrafts].map(([name, [role, k]]) => [name, role, k]);
         return out;
       },
       restore(state) {
-        const defaults = { 'loading-basis': 'volume', 'batch-basis': 'composite', 'shape-factor': '1.5', 'phim-source': 'manual' };
+        const defaults = { 'composite-source': 'fit', 'loading-basis': 'volume', 'batch-basis': 'composite', 'shape-factor': '1.5', 'phim-source': 'manual' };
         FIELDS.forEach((id) => { byId(id).value = state?.[id] ?? defaults[id] ?? ''; });
-        if (byId('phim-source').selectedOptions[0]?.disabled) byId('phim-source').value = 'manual';
+        manualPhi = state?.['phim-manual'] ?? state?.['phim-value'] ?? '';
         powderDrafts = new Map((state?.powders ?? []).map(([name, role, k]) => [name, [role, k]]));
         compute();
       },
@@ -191,6 +219,18 @@
         };
       },
       label: () => cpmLabel,
+      setPacking(value) {
+        packing = value;
+        const option = byId('composite-source').querySelector('option[value=packing]');
+        option.disabled = !value;
+        compute();
+      },
+      useSource(source) {
+        if (source === 'packing' && !packing) return;
+        byId('composite-source').value = source;
+        compute();
+        globalThis.ThepackWorkspace.markDirty();
+      },
     };
   }
   globalThis.ThepackCompositeView = { setup };

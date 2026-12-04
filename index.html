@@ -39,6 +39,8 @@
   <script src="experiments/cpm.js" defer></script>
   <script src="experiments/comparison.js" defer></script>
   <script src="experiments/editor.js" defer></script>
+  <script src="science/packing.js" defer></script>
+  <script src="presentation/packing-view.js" defer></script>
   <script src="presentation/composite-view.js" defer></script>
   <script src="presentation/recipe-disclosure.js" defer></script>
   <script src="results.js" defer></script>
@@ -56,66 +58,74 @@
       </nav>
       <div class="file-actions">
         <span id="save-state" class="save-state" role="status" aria-live="polite"></span>
-        <button id="open-session" type="button" title="打开方案 JSON（Ctrl+O）" aria-keyshortcuts="Control+O Meta+O">打开</button>
-        <button id="save-session" type="button" title="保存方案 JSON（Ctrl+S）" aria-keyshortcuts="Control+S Meta+S">保存</button>
+        <button id="open-session" type="button" data-icon="open" title="打开方案 JSON（Ctrl+O）" aria-keyshortcuts="Control+O Meta+O">打开</button>
+        <button id="save-session" type="button" data-icon="save" title="保存方案 JSON（Ctrl+S）" aria-keyshortcuts="Control+S Meta+S">保存</button>
         <input id="session-file" type="file" accept=".json,application/json" hidden>
       </div>
     </div>
   </header>
-  <div id="restore-banner" class="restore-banner" role="region" aria-label="恢复本机草稿" hidden>
-    <p id="restore-text"></p>
-    <button id="restore-autosave" type="button" class="primary-small">恢复</button>
-    <button id="discard-autosave" type="button">丢弃</button>
+  <div class="notices">
+    <div id="restore-banner" class="restore-banner" role="region" aria-label="恢复本机草稿" hidden>
+      <p id="restore-text"></p>
+      <div class="cluster">
+        <button id="restore-autosave" type="button" class="primary-small">恢复</button>
+        <button id="discard-autosave" type="button">丢弃</button>
+      </div>
+    </div>
   </div>
-  <p id="session-status" class="session-status" role="status" hidden></p>
+  <p id="session-status" class="session-status toast" role="status" hidden></p>
   <main class="workspace">
-    <form id="settings" class="panel" aria-labelledby="input-title" novalidate>
+    <form id="settings" class="panel card stack gap-24" aria-labelledby="input-title" novalidate>
       <div class="section-head">
         <h2 id="input-title" tabindex="-1">导入粒度分布</h2>
-        <button id="example" class="text-button" type="button">载入示例</button>
+        <button id="example" class="text-button" type="button" data-icon="flask">载入示例</button>
       </div>
-      <fieldset class="source-choice">
-        <legend class="sr-only">数据来源</legend>
-        <span class="source-indicator" aria-hidden="true"></span>
-        <label><input type="radio" name="source" value="files" checked>导入文件</label>
-        <label><input type="radio" name="source" value="paste">粘贴数据</label>
-        <label><input type="radio" name="source" value="registry" aria-label="从 Registry 选样">Registry 选样</label>
-      </fieldset>
-      <div id="file-source">
-        <div id="file-drop" class="file-picker">
-          <input id="files" type="file" accept=".xlsx,.csv,.tsv" multiple
-            aria-label="选择 XLSX、CSV 或 TSV 文件" aria-describedby="file-help">
-          <span class="file-button" aria-hidden="true"><b class="upload-arrow">↑</b>选择文件</span>
-          <span>或将文件拖到这里</span>
-          <span id="file-count" class="file-count" aria-hidden="true">尚未添加文件</span>
-        </div>
-        <p id="file-help" class="hint">XLSX、CSV、TSV · 可追加和移除文件。</p>
-      </div>
-      <div id="paste-source" hidden>
-        <label class="sr-only" for="csv">粘贴 CSV 或表格数据</label>
-        <textarea id="csv" rows="7" spellcheck="false" aria-describedby="format-help"
-          placeholder="Size (μm),Volume Under (%)&#10;0.5,0&#10;1,25&#10;5,72&#10;20,100"></textarea>
-      </div>
-      <div id="registry-source" hidden>
-        <fieldset id="registry-picker">
-          <legend class="sr-only">选择 Registry 样品</legend>
-          <label class="stack" for="registry-search">搜索材料</label>
-          <div class="registry-search">
-            <input id="registry-search" type="search" placeholder="材料名称或编号">
-            <button id="registry-find" type="button">搜索</button>
-          </div>
-          <label class="stack" for="registry-material">材料</label>
-          <select id="registry-material" disabled><option value="">选择材料</option></select>
-          <label class="stack" for="registry-batch">批次</label>
-          <select id="registry-batch" disabled><option value="">选择批次</option></select>
-          <label class="stack" for="registry-measurement">粒度测量</label>
-          <select id="registry-measurement" disabled><option value="">选择测量</option></select>
-          <button id="registry-add" type="button" disabled>加入样品</button>
+      <div class="stack gap-12">
+        <fieldset class="source-choice">
+          <legend class="sr-only">数据来源</legend>
+          <span class="source-indicator" aria-hidden="true"></span>
+          <label><input type="radio" name="source" value="files" checked>导入文件</label>
+          <label><input type="radio" name="source" value="paste">粘贴数据</label>
+          <label><input type="radio" name="source" value="registry" aria-label="从 Registry 选样">Registry 选样</label>
         </fieldset>
-        <p id="registry-status" class="hint" role="status"></p>
+        <div id="file-source" class="stack gap-6">
+          <div id="file-drop" class="file-picker">
+            <input id="files" type="file" accept=".xlsx,.csv,.tsv" multiple
+              aria-label="选择 XLSX、CSV 或 TSV 文件" aria-describedby="file-help">
+            <span class="file-button" aria-hidden="true"><b class="upload-arrow">↑</b>选择文件</span>
+            <span>或将文件拖到这里</span>
+            <span id="file-count" class="file-count" aria-hidden="true">尚未添加文件</span>
+          </div>
+          <p id="file-help" class="hint">XLSX、CSV、TSV · 可追加和移除文件。</p>
+        </div>
+        <div id="paste-source" hidden>
+          <label class="sr-only" for="csv">粘贴 CSV 或表格数据</label>
+          <textarea id="csv" rows="7" spellcheck="false" aria-describedby="format-help"
+            placeholder="Size (μm),Volume Under (%)&#10;0.5,0&#10;1,25&#10;5,72&#10;20,100"></textarea>
+        </div>
+        <div id="registry-source" class="stack gap-12" hidden>
+          <fieldset id="registry-picker" class="stack gap-12">
+            <legend class="sr-only">选择 Registry 样品</legend>
+            <div class="field">
+              <label for="registry-search">搜索材料</label>
+              <div class="registry-search">
+                <input id="registry-search" type="search" placeholder="材料名称或编号">
+                <button id="registry-find" type="button">搜索</button>
+              </div>
+            </div>
+            <div class="field"><label for="registry-material">材料</label>
+              <select id="registry-material" disabled><option value="">选择材料</option></select></div>
+            <div class="field"><label for="registry-batch">批次</label>
+              <select id="registry-batch" disabled><option value="">选择批次</option></select></div>
+            <div class="field"><label for="registry-measurement">粒度测量</label>
+              <select id="registry-measurement" disabled><option value="">选择测量</option></select></div>
+            <button id="registry-add" type="button" data-icon="plus" disabled>加入样品</button>
+          </fieldset>
+          <p id="registry-status" class="hint" role="status"></p>
+        </div>
       </div>
-      <div id="local-format">
-        <label class="stack" for="format">数据格式</label>
+      <div id="local-format" class="field">
+        <label for="format">数据格式</label>
         <select id="format" aria-describedby="format-help">
           <option value="auto">自动识别激光粒度表</option>
           <option value="percent">累计体积（0–100）</option>
@@ -123,19 +133,19 @@
           <option value="bins">通用分档体积权重</option>
         </select>
         <p id="format-help" class="hint"></p>
-        <div class="input-links">
+        <div class="cluster input-links">
           <a href="README.md" target="_blank" rel="noopener">格式说明</a>
-          <button id="template" class="text-button" type="button">下载模板</button>
+          <button id="template" class="text-button" type="button" data-icon="download">下载模板</button>
         </div>
       </div>
-      <section class="input-preview" aria-labelledby="validation-title">
+      <section class="input-preview stack gap-6" aria-labelledby="validation-title">
         <h3 id="validation-title">格式检查</h3>
         <p id="validation-status" class="hint" role="status"></p>
         <details id="sample-details" hidden><summary>样品、真密度与测量条件</summary>
           <ul id="validation-entries" class="input-entries" hidden></ul>
         </details>
       </section>
-      <fieldset class="model-settings">
+      <fieldset class="model-settings stack gap-12">
         <legend>模型参数</legend>
         <label class="parameter" for="modulus">分布模量 q
           <input id="modulus" type="number" step="any" value="0.375" required aria-describedby="parameter-error">
@@ -155,18 +165,23 @@
         <p id="range-help" class="hint">推荐 D1–D99：留空时取最细粉的 D1 至最粗粉的 D99。激光粒度两端最不可靠，D0/D100 会让极少量尾部决定目标曲线。</p>
         <details id="constraint-details" class="constraints" hidden>
           <summary>配比约束（可选）</summary>
-          <p class="hint">填料固体体积的百分比。最小与最大相同即锁定。约束会进入拟合和 q 扫描。</p>
-          <div class="table-wrap"><table id="constraint-table"></table></div>
+          <div class="details-body stack gap-12">
+            <p class="hint">填料固体体积的百分比。最小与最大相同即锁定。约束会进入拟合和 q 扫描。</p>
+            <div class="table-wrap"><table id="constraint-table"></table></div>
+          </div>
         </details>
         <p id="parameter-error" class="error" role="status" hidden></p>
       </fieldset>
-      <button id="calculate" class="primary" type="submit" disabled>计算级配</button>
-      <p id="error" class="error" role="alert" hidden></p>
+      <div class="stack gap-6">
+        <button id="calculate" class="primary" type="submit" disabled>计算级配</button>
+        <p id="error" class="error" role="alert" hidden></p>
+      </div>
     </form>
-    <section class="panel results" aria-labelledby="curve-title">
+
+    <section class="panel results stack gap-24" aria-labelledby="curve-title">
       <div class="section-head results-head">
-        <div><h2 id="curve-title" tabindex="-1">级配结果</h2><p id="result-context" class="result-context" hidden></p></div>
-        <div class="export-actions">
+        <div class="heading stack gap-6"><h2 id="curve-title" tabindex="-1">级配结果</h2><p id="result-context" class="result-context" hidden></p></div>
+        <div class="cluster export-actions">
           <button id="toggle-recipe" type="button" aria-controls="recipe-details" aria-expanded="false" hidden>
             <span id="recipe-origin" class="recipe-slot" aria-hidden="true"><span id="recipe-strip" class="recipe-strip"></span></span>
             <span id="recipe-button-label">查看详细配方</span>
@@ -174,274 +189,420 @@
           <details id="result-exports" class="result-exports">
             <summary aria-label="导出选项">导出</summary>
             <div class="export-options">
-              <button id="export-curve" type="button" disabled>导出曲线 CSV</button>
-              <button id="export-report" type="button" disabled>导出报告 HTML</button>
+              <button id="export-curve" type="button" data-icon="download" disabled>导出曲线 CSV</button>
+              <button id="export-report" type="button" data-icon="download" disabled>导出报告 HTML</button>
             </div>
           </details>
         </div>
       </div>
       <p id="result-stale" class="stale" role="status" hidden>结果已过期，请重新计算。</p>
-      <div id="empty" class="empty">输入通过格式检查后，即可计算候选级配。</div>
-      <div id="report" hidden>
-        <dl class="metrics">
-          <div class="recipe-metric"><dt id="blend-summary-label">建议配比 · 固体体积（质量）</dt><dd><ul id="recipe-summary" class="recipe-summary"></ul></dd></div>
-          <div><dt>拟合 RMSE</dt><dd><strong id="rmse"></strong> <small>个百分点 · 与目标曲线的偏差，不代表堆积密度</small></dd></div>
-          <div><dt>目标粒径范围</dt><dd id="calculated-range"><strong id="range-value"></strong> <small id="range-note"></small><small id="tails"></small></dd></div>
-          <div><dt>最大区间偏差</dt><dd><strong id="worst-band"></strong> <small id="worst-note"></small></dd></div>
-          <div id="cpm-metric" hidden><dt>CPM 预测 φ</dt><dd><strong id="cpm-phi"></strong> <small id="cpm-note"></small></dd></div>
-        </dl>
-        <p id="fine-note" class="hint" hidden></p>
-        <section id="recipe-details" class="recipe-details" aria-labelledby="recipe-heading" hidden>
-          <div class="section-head">
-            <div class="recipe-caption"><h3 id="recipe-heading">当前配方</h3><span id="recipe-destination" class="recipe-slot" aria-hidden="true"></span></div>
-            <button id="export-recipe" type="button">导出配比 CSV</button>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th scope="col">粉体</th><th scope="col">体积占比</th><th scope="col">质量占比</th><th scope="col">约束</th></tr></thead>
-              <tbody id="recipe"></tbody>
-            </table>
-          </div>
-          <p id="density-note" class="hint" hidden>展开「样品、真密度与测量条件」，填齐真密度后重新计算即可查看质量占比。</p>
-          <h3>替代配方 · 各去除一种粉体</h3>
-          <p class="hint">缺货、成本或批次问题时参考。ΔRMSE 小于 0.1 个百分点的方案与当前配方拟合程度相当。</p>
-          <div class="table-wrap"><table id="alternatives-table"></table></div>
-          <div id="scan-details" hidden>
-            <h3>扫描配比范围</h3>
-            <div class="table-wrap"><table id="sensitivity-ranges"></table></div>
-            <div class="section-head scenario-head">
-              <h3>候选配方</h3>
-              <label class="inline-check"><input id="scenario-all" type="checkbox">显示全部边界组</label>
+      <div id="empty" class="empty">
+        <span class="empty-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <p class="empty-title">从粒度分布开始</p>
+        <p id="empty-text" class="hint">输入通过格式检查后，即可计算候选级配。</p>
+        <ol class="empty-steps" aria-label="开始步骤">
+          <li><b>1</b>导入激光粒度报告，或粘贴表格</li>
+          <li><b>2</b>在格式检查中补填真密度</li>
+          <li><b>3</b>点击「计算级配」</li>
+        </ol>
+      </div>
+      <div id="report" class="stack gap-24" hidden>
+        <div class="stack gap-12">
+          <dl class="metrics">
+            <div class="recipe-metric"><dt id="blend-summary-label">建议配比 · 固体体积（质量）</dt><dd><ul id="recipe-summary" class="recipe-summary"></ul></dd></div>
+            <div><dt>拟合 RMSE</dt><dd><strong id="rmse"></strong> <small>个百分点 · 与目标曲线的偏差，不代表堆积密度</small></dd></div>
+            <div><dt>目标粒径范围</dt><dd id="calculated-range"><strong id="range-value"></strong> <small id="range-note"></small><small id="tails"></small></dd></div>
+            <div><dt>最大区间偏差</dt><dd><strong id="worst-band"></strong> <small id="worst-note"></small></dd></div>
+            <div id="cpm-metric" hidden><dt>CPM 预测 φ</dt><dd><strong id="cpm-phi"></strong> <small id="cpm-note"></small></dd></div>
+            <div id="packing-metric" hidden><dt><a href="#packing-title">最大堆积 φ</a></dt><dd><strong id="packing-phi"></strong> <small id="packing-note"></small></dd></div>
+          </dl>
+          <p id="fine-note" class="hint" hidden></p>
+        </div>
+
+        <section id="recipe-details" class="card recipe-details stack gap-24" aria-labelledby="recipe-heading" hidden>
+          <div class="stack gap-12">
+            <div class="section-head">
+              <div class="recipe-caption"><h3 id="recipe-heading">当前配方</h3><span id="recipe-destination" class="recipe-slot" aria-hidden="true"></span></div>
+              <button id="export-recipe" type="button" data-icon="download">导出配比 CSV</button>
             </div>
-            <p class="hint">RMSE 只在同一边界组内可比：不同边界对应不同的目标曲线。点表头排序。</p>
-            <div class="table-wrap scenario-table"><table id="sensitivity-scenarios"></table></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th scope="col">粉体</th><th scope="col">体积占比</th><th scope="col">质量占比</th><th scope="col">约束</th></tr></thead>
+                <tbody id="recipe"></tbody>
+              </table>
+            </div>
+            <p id="density-note" class="hint" hidden>展开「样品、真密度与测量条件」，填齐真密度后重新计算即可查看质量占比。</p>
+          </div>
+          <div class="stack gap-12">
+            <div class="heading stack gap-6">
+              <h3>替代配方 · 各去除一种粉体</h3>
+              <p class="hint">缺货、成本或批次问题时参考。ΔRMSE 小于 0.1 个百分点的方案与当前配方拟合程度相当。</p>
+            </div>
+            <div class="table-wrap"><table id="alternatives-table"></table></div>
+          </div>
+          <div id="scan-details" class="stack gap-24" hidden>
+            <div class="stack gap-12">
+              <h3>扫描配比范围</h3>
+              <div class="table-wrap"><table id="sensitivity-ranges"></table></div>
+            </div>
+            <div class="stack gap-12">
+              <div class="section-head scenario-head">
+                <div class="heading stack gap-6">
+                  <h3>候选配方</h3>
+                  <p class="hint">RMSE 只在同一边界组内可比：不同边界对应不同的目标曲线。点表头排序。</p>
+                </div>
+                <label class="inline-check"><input id="scenario-all" type="checkbox">显示全部边界组</label>
+              </div>
+              <div class="table-wrap scenario-table"><table id="sensitivity-scenarios"></table></div>
+            </div>
           </div>
           <p id="scan-details-status" class="hint" role="status"></p>
         </section>
+
         <div class="result-charts">
-          <figure class="chart-panel">
+          <figure class="card chart-panel stack gap-18">
             <figcaption>累计通过曲线</figcaption>
-            <div class="plot-controls">
-            <div class="chart-key">
-              <span><i class="line blend-line"></i><span id="blend-label">建议配比</span></span>
-              <span><i class="line target-line"></i>Dinger–Funk 目标</span>
-              <span><i class="zone-swatch" aria-hidden="true"></i>目标粒径范围</span>
+            <div class="plot-controls stack gap-12">
+              <div class="cluster chart-key">
+                <span><i class="line blend-line"></i><span id="blend-label">建议配比</span></span>
+                <span><i class="line target-line"></i>Dinger–Funk 目标</span>
+                <span><i class="zone-swatch" aria-hidden="true"></i>目标粒径范围</span>
+              </div>
+              <div id="powder-legend" class="cluster chart-toggles"></div>
             </div>
-            <div id="powder-legend" class="chart-toggles"></div>
+            <div class="stack gap-6">
+              <div class="chart-frame"><canvas id="chart" role="img" aria-label="对数粒径轴上的目标、混合和各粉体累计通过曲线" aria-describedby="readout-curve"></canvas></div>
+              <p id="readout-curve" class="hint chart-readout"></p>
             </div>
-            <div class="chart-frame"><canvas id="chart" role="img" aria-label="对数粒径轴上的目标、混合和各粉体累计通过曲线" aria-describedby="readout-curve"></canvas></div>
-            <p id="readout-curve" class="hint chart-readout"></p>
-            <button id="export-curve-png" type="button" disabled>导出曲线 PNG</button>
+            <div class="cluster"><button id="export-curve-png" type="button" data-icon="image" disabled>导出曲线 PNG</button></div>
           </figure>
-          <figure id="sensitivity" class="chart-panel">
+          <figure id="sensitivity" class="card chart-panel stack gap-18">
             <figcaption id="sensitivity-title">配方随 q 的变化</figcaption>
-            <div class="plot-controls">
-            <label class="boundary-select">粒径边界<select id="scan-boundary"></select></label>
-            <div id="trend-legend" class="chart-key"></div>
+            <div class="plot-controls stack gap-12">
+              <label class="boundary-select">粒径边界<select id="scan-boundary"></select></label>
+              <div id="trend-legend" class="cluster chart-key"></div>
             </div>
-            <div id="trend-plot" hidden>
+            <div id="trend-plot" class="stack gap-6" hidden>
               <div class="chart-frame"><canvas id="chart-sensitivity" tabindex="0" role="img" aria-describedby="trend-readout"></canvas></div>
               <p id="trend-readout" class="hint chart-readout" aria-live="polite"></p>
             </div>
             <p id="sensitivity-status" role="status" class="hint"></p>
             <details id="scan-options" class="scan-options">
               <summary>调整扫描参数</summary>
-              <fieldset id="sensitivity-controls" class="science-grid"><legend class="sr-only">扫描参数</legend>
-                <label>q 取值<input id="scan-q" value="0.20:0.025:0.50" aria-describedby="scan-q-help"></label>
-                <label>自定 Dmin（μm）<input id="scan-min" type="number" min="0" step="any"></label>
-                <label>自定 Dmax（μm）<input id="scan-max" type="number" min="0" step="any"></label>
-                <button id="run-sensitivity" type="button">运行扫描</button>
-              </fieldset>
-              <p id="scan-q-help" class="hint">逗号分隔，或写成 起点:步长:终点。最多 25 个取值。</p>
+              <div class="details-body stack gap-6">
+                <fieldset id="sensitivity-controls" class="field-grid science-grid"><legend class="sr-only">扫描参数</legend>
+                  <label>q 取值<input id="scan-q" value="0.20:0.025:0.50" aria-describedby="scan-q-help"></label>
+                  <label>自定 Dmin（μm）<input id="scan-min" type="number" min="0" step="any"></label>
+                  <label>自定 Dmax（μm）<input id="scan-max" type="number" min="0" step="any"></label>
+                  <button id="run-sensitivity" type="button" data-icon="run">运行扫描</button>
+                </fieldset>
+                <p id="scan-q-help" class="hint">逗号分隔，或写成 起点:步长:终点。最多 25 个取值。</p>
+              </div>
             </details>
           </figure>
         </div>
-        <p id="laser-note" class="hint" hidden>激光粒度拟合采用报告中的球等效粒径和体积通过率。</p>
-        <p id="image-note" class="hint" hidden>显微数据采用二维投影的等效圆直径和球形体积估算。</p>
-        <section id="composite-section" class="result-section composite" aria-labelledby="composite-title">
-          <div class="section-head"><h2 id="composite-title">复合配方与称量</h2><button id="export-composite" type="button" disabled>导出称量 CSV</button></div>
-          <p class="hint">把填料配比放入基体（树脂），换算体积分数与质量分数并给出称量。按无孔隙复合物计算。</p>
-          <div class="science-grid composite-inputs">
+        <div class="stack gap-6 source-notes">
+          <p id="laser-note" class="hint" hidden>激光粒度拟合采用报告中的球等效粒径和体积通过率。</p>
+          <p id="image-note" class="hint" hidden>显微数据采用二维投影的等效圆直径和球形体积估算。</p>
+        </div>
+
+        <section id="packing-section" class="card packing stack gap-24" aria-labelledby="packing-title">
+          <div class="section-head">
+            <div class="heading stack gap-6">
+              <h2 id="packing-title" tabindex="-1">最大堆积建议</h2>
+              <p class="hint">用可压缩堆积模型（CPM）从粒度分布估算堆积分数 φ，给出使 φ 最大的配比，并建议补充哪种粒径的粉体。未标定时是估计值，用于比较和判断方向，须以实测验证。</p>
+            </div>
+            <div class="cluster"><button id="packing-add" type="button" data-icon="plus" disabled>加入实验配方</button><button id="packing-use" type="button" data-icon="arrow" disabled>用于复合配方</button></div>
+          </div>
+          <div class="stack gap-18">
+            <div class="field-grid packing-inputs">
+              <label>堆积状态<select id="packing-state">
+                <option value="loose">松装倒入（K 4.1）</option>
+                <option value="rodded">插捣（K 4.5）</option>
+                <option value="vibrated">振动（K 4.75）</option>
+                <option value="compressed">振动加压，接近振实（K 9）</option>
+                <option value="calibrated" disabled>已标定 CPM（待标定）</option>
+              </select></label>
+              <label>最大允许粒径 D99（μm）<input id="packing-max-size" type="number" min="0" step="any" placeholder="不限，如胶层厚度"></label>
+            </div>
+            <details id="packing-params" class="packing-params"><summary>单粉堆积率（选填，提高估计精度）</summary>
+              <div class="details-body stack gap-12">
+                <p class="hint">单粉 φ = 单粉松装或振实密度 ÷ 真密度，取与所选堆积状态一致的测量（供应商的振实密度对应「振动加压」）。留空时按 0.60 假设。</p>
+                <div class="table-wrap"><table id="packing-powders"></table></div>
+              </div>
+            </details>
+          </div>
+          <div class="stack gap-12">
+            <div class="table-wrap"><table id="packing-table"></table></div>
+            <div class="stack gap-6">
+              <p id="packing-summary" class="summary-line" role="status"></p>
+              <p id="packing-spread" class="hint"></p>
+            </div>
+          </div>
+          <div class="stack gap-12">
+            <h3>补充粉体建议</h3>
+            <ul id="packing-addition" class="notes addition-list"></ul>
+            <div class="stack gap-6">
+              <div class="chart-frame packing-chart" hidden><canvas id="chart-packing" role="img"></canvas></div>
+              <p id="packing-addition-status" class="hint" role="status"></p>
+            </div>
+          </div>
+          <ul id="packing-notes" class="notes"></ul>
+        </section>
+
+        <section id="composite-section" class="card composite stack gap-24" aria-labelledby="composite-title">
+          <div class="section-head">
+            <div class="heading stack gap-6">
+              <h2 id="composite-title">复合配方与称量</h2>
+              <p class="hint">把填料配比放入基体（树脂），换算体积分数与质量分数并给出称量。按无孔隙复合物计算。</p>
+            </div>
+            <div class="cluster"><button id="export-composite" type="button" data-icon="download" disabled>导出称量 CSV</button></div>
+          </div>
+          <div class="field-grid composite-inputs">
+            <label>填料配比<select id="composite-source"><option value="fit">级配拟合配比</option><option value="packing" disabled>最大堆积建议配比</option></select></label>
             <label>基体名称<input id="matrix-name" placeholder="例如 硅油、环氧"></label>
             <label>基体密度（g/cm³）<input id="matrix-density" type="number" min="0" step="any" placeholder="例如 0.97"></label>
             <label>填料含量<span class="joined"><input id="loading-value" type="number" min="0" max="100" step="any" placeholder="例如 60"><select id="loading-basis" aria-label="填料含量的计算口径"><option value="volume">vol%</option><option value="mass">wt%</option></select></span></label>
             <label>批量（g）<span class="joined"><input id="batch-mass" type="number" min="0" step="any" placeholder="例如 100"><select id="batch-basis" aria-label="批量口径"><option value="composite">复合物总量</option><option value="filler">填料总量</option></select></span></label>
           </div>
-          <div class="table-wrap"><table id="composite-table"></table></div>
-          <p id="composite-summary" class="composite-summary" role="status"></p>
+          <div class="stack gap-12">
+            <div class="table-wrap"><table id="composite-table"></table></div>
+            <p id="composite-summary" class="summary-line" role="status"></p>
+          </div>
           <details id="conductivity-details" class="conductivity">
             <summary>导热估算（Lewis–Nielsen）与导电填料检查</summary>
-            <div class="science-grid">
-              <label>基体导热系数（W/m·K）<input id="matrix-k" type="number" min="0" step="any" placeholder="例如 0.2"></label>
-              <label>形状因子 A<input id="shape-factor" type="number" min="0" step="any" value="1.5" aria-describedby="shape-help"></label>
-              <label>最大堆积分数 φm 来源<select id="phim-source"><option value="manual">手动输入</option><option value="cpm" disabled>CPM 预测（待标定）</option></select></label>
-              <label>φm（0–1）<input id="phim-value" type="number" min="0" max="1" step="any" placeholder="例如 0.64"></label>
+            <div class="details-body stack gap-18">
+              <div class="stack gap-6">
+                <div class="field-grid">
+                  <label>基体导热系数（W/m·K）<input id="matrix-k" type="number" min="0" step="any" placeholder="例如 0.2"></label>
+                  <label>形状因子 A<input id="shape-factor" type="number" min="0" step="any" value="1.5" aria-describedby="shape-help"></label>
+                  <label>最大堆积分数 φm 来源<select id="phim-source"><option value="manual">手动输入</option><option value="cpm" disabled>CPM 预测（待标定）</option></select></label>
+                  <label>φm（0–1）<input id="phim-value" type="number" min="0" max="1" step="any" placeholder="例如 0.64"></label>
+                </div>
+                <p id="shape-help" class="hint">A = kE − 1：球形约 1.5，片状、纤维状更高。填料导热系数在上表填写，多种填料按体积加权平均。</p>
+              </div>
+              <p id="conductivity-result" class="summary-line" role="status"></p>
+              <ul id="conductor-notes" class="notes"></ul>
             </div>
-            <p id="shape-help" class="hint">A = kE − 1：球形约 1.5，片状、纤维状更高。填料导热系数在上表填写，多种填料按体积加权平均。</p>
-            <p id="conductivity-result" class="composite-summary" role="status"></p>
-            <ul id="conductor-notes" class="notes"></ul>
           </details>
         </section>
-        <details class="result-section" id="observation-results"><summary>粒度观测与复测波动</summary>
-          <p class="hint" id="observation-warning"></p>
-          <div class="table-wrap"><table id="observation-table"></table></div>
-        </details>
-        <details id="band-section" class="result-section">
-          <summary>区间体积频率与差额</summary>
-          <figure class="chart-panel frequency-panel">
-            <figcaption>区间体积频率</figcaption>
-            <div class="chart-key"><span><i class="line"></i>当前体积</span><span><i class="line target-line"></i>目标体积</span></div>
-            <div class="chart-frame"><canvas id="chart-frequency" role="img" aria-label="各粒径区间的当前和目标体积占比" aria-describedby="readout-frequency"></canvas></div>
-            <p id="readout-frequency" class="hint chart-readout"></p>
-            <button id="export-frequency-png" type="button" disabled>导出频率图 PNG</button>
-          </figure>
-          <div class="band-tools">
-            <p class="hint">差额为目标减当前。正值表示区间体积占比不足。</p>
-            <button id="export-bands" type="button">导出差额 CSV</button>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead><tr id="band-head"><th scope="col">粒径区间（μm）</th><th scope="col">当前</th><th scope="col">目标</th><th scope="col">差额（百分点）</th></tr></thead>
-              <tbody id="bands"></tbody>
-            </table>
-          </div>
-        </details>
-        <details id="preview-details" class="result-section">
-          <summary>三维装填示意 <small class="summary-note">示意图，不是堆积预测 · 展开时载入</small></summary>
-        <section id="panel-preview" aria-labelledby="preview-title">
-          <div class="section-head">
-            <h2 id="preview-title">三维装填示意</h2>
-            <button id="export-preview-png" type="button" disabled>导出三维 PNG</button>
-          </div>
-          <div class="preview-layout">
-            <div>
-              <div class="preview-frame">
-                <div class="viewport-stage" aria-label="示意装填视口。拖动旋转，滚轮缩放，Shift 拖动平移。"></div>
-                <p id="preview-stale" class="stale" hidden>示意待更新</p>
-              </div>
-              <div class="preview-meta">
-                <p id="preview-status" role="status"></p>
-                <p id="preview-occ"></p><p id="preview-fine"></p><p id="preview-miss"></p>
-                <p id="preview-pick"></p>
-              </div>
+
+        <div class="disclosures">
+          <details class="result-section" id="observation-results"><summary>粒度观测与复测波动</summary>
+            <div class="details-body stack gap-12">
+              <p class="hint" id="observation-warning"></p>
+              <div class="table-wrap"><table id="observation-table"></table></div>
             </div>
-            <div class="preview-controls">
-              <fieldset class="chart-toggles"><legend>抽样来源</legend>
-                <label><input type="radio" name="preview-source" value="blend" checked>当前混合</label>
-                <label><input type="radio" name="preview-source" value="target">目标曲线</label>
-              </fieldset>
-              <fieldset class="chart-toggles"><legend>边界</legend>
-                <label><input type="radio" name="preview-boundary" value="periodic" checked>周期</label>
-                <label><input type="radio" name="preview-boundary" value="rigid">刚性</label>
-              </fieldset>
-              <fieldset class="chart-toggles"><legend>着色</legend>
-                <label><input type="radio" name="preview-color" value="band" checked>按区间</label>
-                <label><input type="radio" name="preview-color" value="powder">按粉体</label>
-              </fieldset>
-              <div class="preview-parameters">
-                <label>截止粒径（μm）<input id="preview-cutoff" type="number" min="0" step="any" placeholder="自动"></label>
-                <label>实例预算<input id="preview-budget" type="number" min="200" max="12000" step="1" value="6500" required></label>
-                <label>边长 / Dmax<input id="preview-box" type="number" min="3" max="12" step="any" value="5" required></label>
-                <label>最小间隙比例<input id="preview-gap" type="number" min="0" max="0.2" step="any" value="0" required></label>
-              </div>
-              <label class="section-control">Z 轴剖切<input id="preview-section" type="range" min="0" max="100" value="100"></label>
-              <div class="export-actions">
-                <button id="update-preview" type="button">更新示意</button>
-                <button id="frame-preview" type="button">复位视角</button>
-                <button id="reveal-preview" type="button">由粗到细</button>
-              </div>
-              <p id="preview-error" class="error" role="alert" hidden></p>
-            </div>
-          </div>
-          <div id="band-toggles" class="chart-toggles"></div>
-          <details><summary>核对原始粒径档体积分布</summary>
-            <p class="hint">以截止粒径至目标上限内的固体体积为 100%。抽样、放入后的各列分别归一化。容器的示意体积预算为 32%。</p>
-            <div class="table-wrap"><table><thead><tr><th>粒径区间（μm）</th><th>输入</th><th>抽样</th><th>已放入</th></tr></thead><tbody id="preview-bin-audit"></tbody></table></div>
           </details>
-          <p id="preview-note" class="hint">示意仅取目标粒径范围内的颗粒，按随机顺序添加由粗到细放置，容器只填到 32% 的示意预算。示意填充率不是堆积密度；实际松装、振实或湿态 φ 须实测。</p>
-        </section>
-        </details>
+          <details id="band-section" class="result-section">
+            <summary>区间体积频率与差额</summary>
+            <div class="details-body stack gap-24">
+              <figure class="chart-panel frequency-panel stack gap-12">
+                <figcaption>区间体积频率</figcaption>
+                <div class="cluster chart-key"><span><i class="bar-swatch" aria-hidden="true"></i>当前体积（由细到粗渐深）</span><span><i class="line target-line"></i>目标体积</span></div>
+                <div class="stack gap-6">
+                  <div class="chart-frame"><canvas id="chart-frequency" role="img" aria-label="各粒径区间的当前和目标体积占比" aria-describedby="readout-frequency"></canvas></div>
+                  <p id="readout-frequency" class="hint chart-readout"></p>
+                </div>
+                <div class="cluster"><button id="export-frequency-png" type="button" data-icon="image" disabled>导出频率图 PNG</button></div>
+              </figure>
+              <div class="stack gap-12">
+                <div class="section-head band-tools">
+                  <p class="hint">差额为目标减当前。正值表示区间体积占比不足。</p>
+                  <button id="export-bands" type="button" data-icon="download">导出差额 CSV</button>
+                </div>
+                <div class="table-wrap">
+                  <table>
+                    <thead><tr id="band-head"><th scope="col">粒径区间（μm）</th><th scope="col">当前</th><th scope="col">目标</th><th scope="col">差额（百分点）</th></tr></thead>
+                    <tbody id="bands"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </details>
+          <details id="preview-details" class="result-section">
+            <summary>三维装填示意 <small class="summary-note">示意图，不是堆积预测 · 展开时载入</small></summary>
+            <div class="details-body">
+              <section id="panel-preview" class="stack gap-18" aria-labelledby="preview-title">
+                <div class="section-head">
+                  <h3 id="preview-title">三维装填示意</h3>
+                  <button id="export-preview-png" type="button" data-icon="image" disabled>导出三维 PNG</button>
+                </div>
+                <div class="preview-layout">
+                  <div class="stack gap-12">
+                    <div class="preview-frame">
+                      <div class="viewport-stage" aria-label="示意装填视口。拖动旋转，滚轮缩放，Shift 拖动平移。"></div>
+                      <p id="preview-stale" class="stale" hidden>示意待更新</p>
+                    </div>
+                    <div class="preview-meta stack gap-6">
+                      <p id="preview-status" role="status"></p>
+                      <p id="preview-occ"></p><p id="preview-fine"></p><p id="preview-miss"></p>
+                      <p id="preview-pick"></p>
+                    </div>
+                  </div>
+                  <div class="preview-controls stack gap-18">
+                    <fieldset class="cluster chart-toggles"><legend>抽样来源</legend>
+                      <label><input type="radio" name="preview-source" value="blend" checked>当前混合</label>
+                      <label><input type="radio" name="preview-source" value="target">目标曲线</label>
+                    </fieldset>
+                    <fieldset class="cluster chart-toggles"><legend>边界</legend>
+                      <label><input type="radio" name="preview-boundary" value="periodic" checked>周期</label>
+                      <label><input type="radio" name="preview-boundary" value="rigid">刚性</label>
+                    </fieldset>
+                    <fieldset class="cluster chart-toggles"><legend>着色</legend>
+                      <label><input type="radio" name="preview-color" value="band" checked>按区间</label>
+                      <label><input type="radio" name="preview-color" value="powder">按粉体</label>
+                    </fieldset>
+                    <div class="field-grid preview-parameters">
+                      <label>截止粒径（μm）<input id="preview-cutoff" type="number" min="0" step="any" placeholder="自动"></label>
+                      <label>实例预算<input id="preview-budget" type="number" min="200" max="12000" step="1" value="6500" required></label>
+                      <label>边长 / Dmax<input id="preview-box" type="number" min="3" max="12" step="any" value="5" required></label>
+                      <label>最小间隙比例<input id="preview-gap" type="number" min="0" max="0.2" step="any" value="0" required></label>
+                    </div>
+                    <label class="section-control">Z 轴剖切<input id="preview-section" type="range" min="0" max="100" value="100"></label>
+                    <div class="cluster">
+                      <button id="update-preview" type="button" data-icon="run">更新示意</button>
+                      <button id="frame-preview" type="button">复位视角</button>
+                      <button id="reveal-preview" type="button">由粗到细</button>
+                    </div>
+                    <p id="preview-error" class="error" role="alert" hidden></p>
+                  </div>
+                </div>
+                <div id="band-toggles" class="cluster chart-toggles"></div>
+                <details><summary>核对原始粒径档体积分布</summary>
+                  <div class="details-body stack gap-12">
+                    <p class="hint">以截止粒径至目标上限内的固体体积为 100%。抽样、放入后的各列分别归一化。容器的示意体积预算为 32%。</p>
+                    <div class="table-wrap"><table><thead><tr><th>粒径区间（μm）</th><th>输入</th><th>抽样</th><th>已放入</th></tr></thead><tbody id="preview-bin-audit"></tbody></table></div>
+                  </div>
+                </details>
+                <p id="preview-note" class="hint">示意仅取目标粒径范围内的颗粒，按随机顺序添加由粗到细放置，容器只填到 32% 的示意预算。示意填充率不是堆积密度；实际松装、振实或湿态 φ 须实测。</p>
+              </section>
+            </div>
+          </details>
+        </div>
         <p class="hint result-note">RMSE 按对数粒径等宽加权，衡量现有粉体能多接近目标曲线。堆积密度请看实验与 CPM。</p>
       </div>
     </section>
-    <section id="lab-panel" class="panel lab-panel" aria-labelledby="lab-title">
-      <div class="section-head"><h2 id="lab-title" tabindex="-1">堆积实验</h2></div>
-      <p class="hint">实测固体体积分数 φ = Σ(质量 / 真密度) / 粉床体积。按规程分组比较，并用于下方的 CPM 标定。</p>
+
+    <section id="lab-panel" class="panel card lab-panel stack gap-36" aria-labelledby="lab-title">
+      <div class="heading stack gap-6">
+        <h2 id="lab-title" tabindex="-1">堆积实验</h2>
+        <p class="hint">实测固体体积分数 φ = Σ(质量 / 真密度) / 粉床体积。按规程分组比较，并用于下方的 CPM 标定。</p>
+      </div>
       <div class="lab-layout">
-        <section aria-labelledby="lab-recipes-title"><h3 id="lab-recipes-title">实验配方</h3>
-          <fieldset id="lab-build" disabled><legend>从当前级配建立</legend>
+        <section class="stack gap-24" aria-labelledby="lab-recipes-title">
+          <h3 id="lab-recipes-title">实验配方</h3>
+          <fieldset id="lab-build" class="stack gap-18" disabled><legend>从当前级配建立</legend>
             <div class="table-wrap"><table id="lab-shares"></table></div>
-            <label>配方名称<input id="lab-label" placeholder="例如粗细二元 70/30"></label>
-            <p class="hint">体积份数按总量归一化。只保留一种粉的正值可建立单粉对照。</p>
-            <div class="export-actions"><button type="button" id="lab-add-recipe">加入实验配方</button></div>
-            <label>对照 q 取值<input id="lab-q-list" value="0.25, 0.375, 0.50"></label>
-            <div class="export-actions"><button type="button" id="lab-three">按 q 建立对照</button></div>
-          </fieldset><p class="hint" id="lab-status" role="status"></p>
+            <div class="field">
+              <label for="lab-label">配方名称</label>
+              <input id="lab-label" placeholder="例如粗细二元 70/30" aria-describedby="lab-label-help">
+              <p id="lab-label-help" class="hint">体积份数按总量归一化。只保留一种粉的正值可建立单粉对照。</p>
+            </div>
+            <div class="cluster"><button type="button" id="lab-add-recipe" data-icon="plus">加入实验配方</button></div>
+            <div class="field">
+              <label for="lab-q-list">对照 q 取值</label>
+              <input id="lab-q-list" value="0.25, 0.375, 0.50">
+            </div>
+            <div class="cluster"><button type="button" id="lab-three" data-icon="plus">按 q 建立对照</button></div>
+          </fieldset>
+          <p class="hint" id="lab-status" role="status"></p>
           <details class="run-order"><summary>随机装样顺序</summary>
-            <p class="hint">交错安排各配方的重复装样，分散湿度、操作者和设备漂移的影响。</p>
-            <div class="science-grid"><label>每个配方重复次数<input id="order-replicates" type="number" min="1" max="20" step="1" value="3"></label>
-              <button type="button" id="make-order">生成随机顺序</button></div>
-            <ol id="run-order" class="run-order-list"></ol>
+            <div class="details-body stack gap-12">
+              <p class="hint">交错安排各配方的重复装样，分散湿度、操作者和设备漂移的影响。</p>
+              <div class="field-grid"><label>每个配方重复次数<input id="order-replicates" type="number" min="1" max="20" step="1" value="3"></label>
+                <button type="button" id="make-order" data-icon="shuffle">生成随机顺序</button></div>
+              <ol id="run-order" class="run-order-list"></ol>
+            </div>
           </details>
         </section>
-        <section aria-labelledby="lab-runs-title"><h3 id="lab-runs-title">独立装样</h3>
-          <label>选择实验配方<select id="lab-recipe"></select></label>
-          <p id="lab-progress" class="hint"></p>
-          <fieldset id="lab-entry" disabled><legend>实测记录</legend>
-            <div class="science-grid">
-              <label>装样编号<input id="lab-preparation" placeholder="例如 A-01"></label>
-              <label>套用已有规程<select id="lab-preset"><option value="">—</option></select></label>
+        <section class="stack gap-24" aria-labelledby="lab-runs-title">
+          <h3 id="lab-runs-title">独立装样</h3>
+          <div class="field">
+            <label for="lab-recipe">选择实验配方</label>
+            <select id="lab-recipe"></select>
+            <p id="lab-progress" class="hint"></p>
+          </div>
+          <fieldset id="lab-entry" class="stack gap-24" disabled><legend>实测记录</legend>
+            <div class="stack gap-18">
+              <div class="field-grid">
+                <label>装样编号<input id="lab-preparation" placeholder="例如 A-01"></label>
+                <label>套用已有规程<select id="lab-preset"><option value="">—</option></select></label>
+              </div>
+              <div class="field-grid">
+                <label>容器及规格<input id="lab-vessel" list="list-vessel"></label>
+                <label>装料方法<input id="lab-fill" list="list-fill"></label>
+                <label>前处理与环境<input id="lab-condition" list="list-condition" placeholder="混料、含湿等"></label>
+                <label>振实规程<input id="lab-tap" list="list-tap" placeholder="设备、振幅、次数或终点"></label>
+                <label>体积读数分辨率（cm³）<input id="lab-res-volume" type="number" min="0" step="any" placeholder="选填，如 0.5"></label>
+                <label>天平分辨率（g）<input id="lab-res-mass" type="number" min="0" step="any" placeholder="选填，如 0.01"></label>
+              </div>
+              <datalist id="list-vessel"></datalist><datalist id="list-fill"></datalist>
+              <datalist id="list-condition"></datalist><datalist id="list-tap"></datalist>
             </div>
-            <div class="science-grid">
-              <label>容器及规格<input id="lab-vessel" list="list-vessel"></label>
-              <label>装料方法<input id="lab-fill" list="list-fill"></label>
-              <label>前处理与环境<input id="lab-condition" list="list-condition" placeholder="混料、含湿等"></label>
-              <label>振实规程<input id="lab-tap" list="list-tap" placeholder="设备、振幅、次数或终点"></label>
-              <label>体积读数分辨率（cm³）<input id="lab-res-volume" type="number" min="0" step="any" placeholder="选填，如 0.5"></label>
-              <label>天平分辨率（g）<input id="lab-res-mass" type="number" min="0" step="any" placeholder="选填，如 0.01"></label>
+            <div class="stack gap-12">
+              <h4>称量单</h4>
+              <div class="field-grid"><label>目标粉体总质量（g）<input id="lab-batch" type="number" min="0" step="any" placeholder="例如 50"></label></div>
+              <div class="table-wrap"><table id="lab-parts"></table></div>
             </div>
-            <datalist id="list-vessel"></datalist><datalist id="list-fill"></datalist>
-            <datalist id="list-condition"></datalist><datalist id="list-tap"></datalist>
-            <h4>称量单</h4>
-            <div class="science-grid"><label>目标粉体总质量（g）<input id="lab-batch" type="number" min="0" step="any" placeholder="例如 50"></label></div>
-            <div class="table-wrap"><table id="lab-parts"></table></div>
-            <h4>测量</h4>
-            <div class="science-grid">
-              <label>松装粉床体积（cm³）<input id="lab-loose" type="number" min="0" step="any"></label>
-              <label>振实粉床体积（cm³）<input id="lab-tapped" type="number" min="0" step="any"></label>
-              <label>湿态 / 最大填充<select id="lab-wet-method">
-                <option value="">不测</option>
-                <option value="oil">吸油值终点</option>
-                <option value="wet">湿堆积体积</option>
-                <option value="viscosity">粘度拟合 φm</option>
-              </select></label>
-              <label data-wet="oil">终点液体质量（g）<input id="lab-liquid-mass" type="number" min="0" step="any"></label>
-              <label data-wet="oil">液体密度（g/cm³）<input id="lab-liquid-density" type="number" min="0" step="any" placeholder="亚麻籽油约 0.93"></label>
-              <label data-wet="wet">湿态混合物体积（cm³）<input id="lab-wet-volume" type="number" min="0" step="any"></label>
-              <label data-wet="viscosity">φm（0–1）<input id="lab-phim" type="number" min="0" max="1" step="any" placeholder="Krieger–Dougherty 拟合"></label>
+            <div class="stack gap-12">
+              <h4>测量</h4>
+              <div class="field-grid">
+                <label>松装粉床体积（cm³）<input id="lab-loose" type="number" min="0" step="any"></label>
+                <label>振实粉床体积（cm³）<input id="lab-tapped" type="number" min="0" step="any"></label>
+                <label>湿态 / 最大填充<select id="lab-wet-method">
+                  <option value="">不测</option>
+                  <option value="oil">吸油值终点</option>
+                  <option value="wet">湿堆积体积</option>
+                  <option value="viscosity">粘度拟合 φm</option>
+                </select></label>
+                <label data-wet="oil">终点液体质量（g）<input id="lab-liquid-mass" type="number" min="0" step="any"></label>
+                <label data-wet="oil">液体密度（g/cm³）<input id="lab-liquid-density" type="number" min="0" step="any" placeholder="亚麻籽油约 0.93"></label>
+                <label data-wet="wet">湿态混合物体积（cm³）<input id="lab-wet-volume" type="number" min="0" step="any"></label>
+                <label data-wet="viscosity">φm（0–1）<input id="lab-phim" type="number" min="0" max="1" step="any" placeholder="Krieger–Dougherty 拟合"></label>
+              </div>
+              <p id="run-preview" class="run-preview" aria-live="polite"></p>
             </div>
-            <p id="run-preview" class="run-preview" aria-live="polite"></p>
-            <button id="save-run" type="button">记录本次装样</button>
-            <button id="cancel-run-edit" type="button" hidden>取消更正</button>
-          </fieldset><p id="run-status" class="hint" role="status"></p>
+            <div class="cluster">
+              <button id="save-run" class="primary-small" type="button" data-icon="check">记录本次装样</button>
+              <button id="cancel-run-edit" type="button" hidden>取消更正</button>
+            </div>
+          </fieldset>
+          <p id="run-status" class="hint" role="status"></p>
         </section>
       </div>
-      <details><summary>原始装样记录</summary><div class="table-wrap"><table id="lab-history"></table></div></details>
-      <h3>同工况比较</h3><div class="science-grid">
-        <label>测量状态<select id="compare-mode"><option value="loose">松装</option><option value="tapped">振实</option><option value="wet">湿态 / 最大填充</option></select></label>
-        <label>装样规程<select id="compare-protocol"></select></label>
-      </div><div class="table-wrap"><table id="compare-table"></table></div><p id="compare-summary" class="hint"></p>
-      <section id="cpm-section" class="cpm-section" aria-labelledby="cpm-title">
-        <h2 id="cpm-title" tabindex="-1">CPM 标定与预测</h2>
-        <p class="hint">按上方所选状态和规程，用单粉装样反算各粉的内禀堆积率 β，用二元混粉选择压实指数 K，三元及以上留作独立检验。CPM 按非黏性颗粒推导；D50 小于约 10 μm 的细粉、片状 BN 或石墨的结果须以实测为准。干法 φ 通常低于分散良好的树脂体系中的 φm。</p>
-        <button type="button" id="run-cpm">标定并检验 CPM</button><p id="cpm-status" class="hint" role="status"></p>
-        <ul id="cpm-warnings" class="notes"></ul>
+      <details class="divided"><summary>原始装样记录</summary>
+        <div class="details-body"><div class="table-wrap"><table id="lab-history"></table></div></div>
+      </details>
+      <section class="stack gap-18" aria-labelledby="compare-title">
+        <h3 id="compare-title">同工况比较</h3>
+        <div class="field-grid">
+          <label>测量状态<select id="compare-mode"><option value="loose">松装</option><option value="tapped">振实</option><option value="wet">湿态 / 最大填充</option></select></label>
+          <label>装样规程<select id="compare-protocol"></select></label>
+        </div>
+        <div class="stack gap-12">
+          <div class="table-wrap"><table id="compare-table"></table></div>
+          <p id="compare-summary" class="hint"></p>
+        </div>
+      </section>
+      <section id="cpm-section" class="cpm-section stack gap-24" aria-labelledby="cpm-title">
+        <div class="heading stack gap-6">
+          <h2 id="cpm-title" tabindex="-1">CPM 标定与预测</h2>
+          <p class="hint">按上方所选状态和规程，用单粉装样反算各粉的内禀堆积率 β，用二元混粉选择压实指数 K，三元及以上留作独立检验。CPM 按非黏性颗粒推导；D50 小于约 10 μm 的细粉、片状 BN 或石墨的结果须以实测为准。干法 φ 通常低于分散良好的树脂体系中的 φm。</p>
+        </div>
+        <div class="stack gap-12">
+          <div class="cluster"><button type="button" id="run-cpm" data-icon="run" class="primary-small">标定并检验 CPM</button></div>
+          <p id="cpm-status" class="summary-line" role="status"></p>
+          <ul id="cpm-warnings" class="notes"></ul>
+        </div>
         <div class="table-wrap"><table id="cpm-table"></table></div>
-        <div id="cpm-optimum" hidden>
-          <h3>CPM 推荐配方</h3>
-          <p class="hint">在当前粉体与配比约束下，使 CPM 预测 φ 最大的配比。未参与标定的粉体固定为 0。</p>
+        <div id="cpm-optimum" class="stack gap-12" hidden>
+          <div class="heading stack gap-6">
+            <h3>CPM 推荐配方</h3>
+            <p class="hint">在当前粉体与配比约束下，使 CPM 预测 φ 最大的配比。未参与标定的粉体固定为 0。</p>
+          </div>
           <div class="table-wrap"><table id="cpm-optimum-table"></table></div>
-          <button type="button" id="cpm-add-optimum">加入实验配方</button>
+          <div class="cluster"><button type="button" id="cpm-add-optimum" data-icon="plus">加入实验配方</button></div>
         </div>
       </section>
     </section>

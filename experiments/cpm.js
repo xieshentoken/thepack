@@ -54,6 +54,64 @@
     }
     return (lo + hi) / 2;
   }
+  // Fast predictor for repeated calls with the same parts and model (optimisation, scans).
+  // 1/γ_i = (1 − Σ_j C_ij y_j)/β_i with C depending only on sizes and β, so C is built once.
+  // Classes of one powder with equal sizes need no merging (C = 0 between them); equal sizes from
+  // powders with different β would be merged by sizeClasses, so those cases use predict instead.
+  function compile(parts, model, iterations = 45) {
+    const classes = [];
+    parts.forEach((part, index) => {
+      const powder = model.powders.get(part.key);
+      if (!powder) return;
+      for (const d of powder.sizes) classes.push({ d, beta: powder.beta, index, share: 1 / powder.sizes.length });
+    });
+    classes.sort((a, b) => b.d - a.d);
+    for (let i = 1; i < classes.length; i++)
+      if (classes[i].d === classes[i - 1].d && classes[i].beta !== classes[i - 1].beta) return null;
+    const m = classes.length;
+    const C = new Float64Array(m * m);
+    for (let i = 0; i < m; i++) {
+      const { d, beta } = classes[i];
+      for (let j = 0; j < m; j++) {
+        if (j === i) continue;
+        const c = classes[j];
+        C[i * m + j] = j < i
+          ? 1 - beta + (1 - (1 - d / c.d) ** 1.5) * beta * (1 - 1 / c.beta)
+          : 1 - (Math.sqrt(1 - (1 - c.d / d) ** 1.02) * beta) / c.beta;
+      }
+    }
+    const y = new Float64Array(m), inv = new Float64Array(m), specific = new Float64Array(m);
+    return (weights) => {
+      for (let i = 0; i < m; i++) {
+        const w = weights[classes[i].index];
+        y[i] = w > 0 ? w * classes[i].share : 0;
+        specific[i] = y[i] / classes[i].beta;
+      }
+      let worst = -Infinity;
+      for (let i = 0; i < m; i++) {
+        if (!(y[i] > 0)) continue;
+        let sum = 0;
+        const row = i * m;
+        for (let j = 0; j < m; j++) if (y[j] > 0) sum += C[row + j] * y[j];
+        inv[i] = (1 - sum) / classes[i].beta;
+        if (inv[i] > worst) worst = inv[i];
+      }
+      let lo = 0, hi = Math.min(1, 1 / worst);
+      for (let n = 0; n < iterations; n++) {
+        const mid = (lo + hi) / 2;
+        let effortSum = 0;
+        for (let i = 0; i < m; i++) {
+          if (!(y[i] > 0)) continue;
+          const delta = 1 / mid - inv[i];
+          if (delta <= 0) { effortSum = Infinity; break; }
+          effortSum += specific[i] / delta;
+        }
+        if (effortSum > model.k) hi = mid;
+        else lo = mid;
+      }
+      return (lo + hi) / 2;
+    };
+  }
   function pureBeta(sizes, phi, k, iterations = 35) {
     const part = { key: 'pure' },
       p = { sizes, beta: 1 };
@@ -209,7 +267,10 @@
     return df ? ss / df : null;
   }
   // Maximise CPM packing over the (bounded) simplex by pairwise line searches.
-  function optimize(parts, model, { lower, upper, start } = {}) {
+  // precision: { golden, sweeps, iterations } trades accuracy for speed in large scans.
+  function optimize(parts, model, { lower, upper, start, precision = {} } = {}) {
+    const golden = precision.golden ?? 40, maxSweeps = precision.sweeps ?? 80, iterations = precision.iterations ?? 45;
+    const tolerance = precision.tolerance ?? 1e-8;
     const n = parts.length;
     const lo = lower ?? Array(n).fill(0), hi = upper ?? Array(n).fill(1);
     if (lo.reduce((a, b) => a + b, 0) > 1 + 1e-9 || hi.reduce((a, b) => a + b, 0) < 1 - 1e-9)
@@ -220,10 +281,11 @@
       const cap = room.reduce((a, b) => a + b, 0);
       w = lo.map((l, i) => (cap > 0 ? l + (free * room[i]) / cap : l));
     }
-    const f = (x) => predict(parts, x, model);
+    const fast = compile(parts, model, iterations);
+    const f = fast ?? ((x) => predict(parts, x, model, iterations));
     let phi = f(w);
     const shifted = (i, j, t) => w.map((x, k) => (k === i ? x + t : k === j ? x - t : x));
-    for (let sweep = 0; sweep < 80; sweep++) {
+    for (let sweep = 0; sweep < maxSweeps; sweep++) {
       let gain = 0;
       for (let i = 0; i < n; i++)
         for (let j = i + 1; j < n; j++) {
@@ -238,7 +300,7 @@
           let a = Math.max(a0, bestT - (b0 - a0) / 8), b = Math.min(b0, bestT + (b0 - a0) / 8);
           const r = (Math.sqrt(5) - 1) / 2;
           let c = b - r * (b - a), d = a + r * (b - a), fc = f(shifted(i, j, c)), fd = f(shifted(i, j, d));
-          for (let k = 0; k < 40; k++) {
+          for (let k = 0; k < golden; k++) {
             if (fc > fd) { b = d; d = c; fd = fc; c = b - r * (b - a); fc = f(shifted(i, j, c)); }
             else { a = c; c = d; fc = fd; d = a + r * (b - a); fd = f(shifted(i, j, d)); }
           }
@@ -250,7 +312,7 @@
             phi = f(w);
           }
         }
-      if (gain < 1e-8) break;
+      if (gain < tolerance) break;
     }
     return { weights: w, phi };
   }
@@ -308,7 +370,7 @@
       mae: errors.length ? errors.reduce((s, x) => s + Math.abs(x), 0) / errors.length : null,
     };
   }
-  const api = { predict, calibrate, evaluate, optimize, pooledVariance };
+  const api = { predict, compile, calibrate, evaluate, optimize, pooledVariance, pureBeta };
   if (typeof module === 'object') module.exports = api;
   else globalThis.ThepackCPM = api;
 })();

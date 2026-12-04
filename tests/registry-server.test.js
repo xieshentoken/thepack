@@ -43,11 +43,16 @@ test('project relay restarts on its saved loopback origin, serving only exact pu
   assert.equal(saved, first.address().port + '\n');
   assert.equal((await stat(portFile)).mode & 0o777, 0o600);
   assert.equal((await get(origin, '/')).status, 200);
-  for (const name of ['thepack-composite.png', 'thepack-lab.png']) {
+  for (const name of ['thepack-composite.png', 'thepack-lab.png', 'thepack-packing.png']) {
     const asset = await get(origin, '/design/previews/' + name);
     assert.equal(asset.status, 200);
     assert.equal(asset.headers['content-type'], 'image/png');
     assert.deepEqual(asset.body.subarray(0, 8), Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+  }
+  for (const name of ['science/packing.js', 'presentation/packing-view.js']) {
+    const asset = await get(origin, '/' + name);
+    assert.equal(asset.status, 200);
+    assert.deepEqual(asset.body, await readFile(join(__dirname, '..', name)));
   }
   for (const path of ['/test_dataset/SiC堆积实验方案.json', '/server/local-origin.mjs', '/registry.port']) {
     assert.equal((await get(origin, path)).status, 404);

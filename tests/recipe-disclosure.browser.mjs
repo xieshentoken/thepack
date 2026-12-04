@@ -24,6 +24,13 @@ try {
     assert.ok(await page.locator('#result-stale').isHidden());
     assert.match(await page.locator('#step-cpm').textContent(), /^K \d/);
     assert.equal(await page.evaluate(() => !!globalThis.THREE), false);
+    // Maximum-packing suggestion: uses the calibrated CPM of the demo and beats the D–F recipe.
+    await page.waitForFunction(() => /假设补充粉体/.test(document.querySelector('#packing-addition-status').textContent), null, { timeout: 30000 });
+    assert.equal(await page.locator('#packing-state').inputValue(), 'calibrated');
+    const [best, fit] = (await page.locator('#packing-summary').textContent()).match(/\d+\.\d+%/g).map(parseFloat);
+    assert.ok(best >= fit, best + ' vs ' + fit);
+    assert.ok(await page.locator('#packing-metric').isVisible());
+    assert.ok((await page.locator('#packing-addition li').count()) >= 1);
     const strip = await page.locator('#recipe-strip').elementHandle();
     const toggle = page.locator('#toggle-recipe');
     await toggle.press('Enter');
@@ -152,6 +159,23 @@ try {
     await page.close();
   }
   console.log('Autosave replacement, direct discard, transaction-failure retries and restore confirmation passed.');
+  {
+    const page = await browser.newPage();
+    await page.goto(url);
+    await page.locator('#example').click();
+    await page.waitForFunction(() => !document.querySelector('#packing-use').disabled);
+    // Inspect synchronously during the paste debounce, before validation can finish.
+    const pending = await page.locator('#csv').evaluate(field => {
+      field.value = 'size_um,粉体\n1,0\n4,100';
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+      return [!document.querySelector('#result-stale').hidden, document.querySelector('#packing-use').disabled];
+    });
+    assert.deepEqual(pending, [true, true]);
+    await page.locator('#calculate').click();
+    await page.waitForFunction(() => document.querySelector('#result-stale').hidden && !document.querySelector('#packing-use').disabled);
+    await page.close();
+  }
+  console.log('Changed samples block stale packing advice until recalculated.');
 } finally {
   await browser.close();
 }

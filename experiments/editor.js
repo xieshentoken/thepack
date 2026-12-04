@@ -25,11 +25,13 @@
       stale = false,
       shares = [],
       parts = [];
-    const comparison = globalThis.ThepackComparison.setup(() => book, () => current, (snapshot, weights, label) => {
+    function addCustom(snapshot, weights, label) {
+      if (stale) return;
       const r = add(label, snapshot.distributions, weights, null);
       drawSelect(r.id);
-      say('lab-status', '已加入 CPM 推荐配方，可录入实际称量。');
-    });
+      say('lab-status', '已加入「' + label + '」，可录入实际称量。');
+    }
+    const comparison = globalThis.ThepackComparison.setup(() => book, () => current, addCustom);
     const select = byId('lab-recipe'),
       builder = byId('lab-build'),
       entry = byId('lab-entry');
@@ -353,6 +355,7 @@
     return {
       set,
       candidate,
+      addCustom,
       setStale(v) {
         stale = v;
         builder.disabled = v || !current;

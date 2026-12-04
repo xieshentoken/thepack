@@ -37,22 +37,25 @@
     return `<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Thepack 级配报告</title>
 <style>
-@page{size:A4;margin:12mm}body{max-width:1100px;margin:24px auto;padding:0 12px;color:#183338;font:14px/1.5 system-ui,sans-serif}
-h1,h2{color:#173b3c;margin:16px 0 6px}h1{font-size:26px}h2{font-size:16px}
-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{border-bottom:1px solid #bbc8be;padding:3px 6px;text-align:left}
-img{width:100%;height:auto}figure{margin:6px 0;break-inside:avoid}figcaption{font-weight:600}
-.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px}.preview img{max-width:340px;max-height:220px;object-fit:contain}
-.key{display:flex;gap:4px 12px;flex-wrap:wrap}.key i{display:inline-block;width:16px;border-top:3px solid;margin-right:4px}.key span{overflow-wrap:anywhere}
+:root{--s6:6px;--s12:12px;--s18:18px;--s24:24px;--line:#e2e8e5;--quiet:#51635f}
+@page{size:A4;margin:12mm}
+body{max-width:1100px;margin:0 auto;padding:var(--s24) var(--s12);color:#13211e;font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,'PingFang SC','Microsoft YaHei',sans-serif;display:grid;gap:var(--s18)}
+h1,h2,p,figure{margin:0}h1,h2{color:#0b322c;line-height:1.3}h1{font-size:26px}h2{font-size:16px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{border-bottom:1px solid var(--line);padding:var(--s6) var(--s12);text-align:left}thead th{background:#f4f6f5;color:#51635f;font-size:12px}
+img{width:100%;height:auto}figure{display:grid;gap:var(--s6);break-inside:avoid}figcaption{font-weight:650}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:var(--s24)}.preview img{max-width:340px;max-height:220px;object-fit:contain}
+.key{display:flex;gap:var(--s6) var(--s12);flex-wrap:wrap}.key i{display:inline-block;width:16px;border-top:3px solid;margin-right:4px}.key span{overflow-wrap:anywhere}
 .key .blend{border-color:${globalThis.Thepack.palette.blend}}.key .target{border-color:${globalThis.Thepack.palette.target};border-top-style:dashed}
-details{margin:12px 0}.table-wrap{overflow-x:auto}summary{cursor:pointer;color:#124f3d;font-weight:650}
-.stale{background:#f7e9cd;color:#6b4208;padding:6px;font-weight:700}
+details{border-top:1px solid var(--line);padding-top:var(--s6)}details>:not(summary){margin-top:var(--s12)}.table-wrap{overflow-x:auto}summary{cursor:pointer;color:#0f735f;font-weight:650;min-height:32px;line-height:32px}
+.meta{display:grid;gap:var(--s6)}.meta h1{margin-bottom:var(--s6)}.meta p{color:var(--quiet)}
+.stale{background:#fbf0dc;color:#7f4f06;padding:var(--s6) var(--s12);font-weight:700}
 </style></head><body>
-<h1>Thepack 级配报告</h1>
+<header class="meta"><h1>Thepack 级配报告</h1>
 ${stale ? '<p class="stale">结果已过期，以下为上一次计算的结果。</p>' : ''}
 <p>q = ${size(q)} · 目标粒径 ${size(dMin)}–${size(dMax)} μm · RMSE ${rmse.toFixed(2)} 个百分点</p>
 <p>目标范围外体积 · 细端 ${percent(bands[0].blendVol)} · 粗端 ${percent(bands.at(-1).blendVol)}</p>
 <p>RMSE 衡量现有粉体能多接近 Dinger–Funk 目标曲线，不代表堆积密度；不同目标边界之间的 RMSE 不可直接比较。</p>
-${noteList}
+${noteList}</header>
 <div class="charts">${figure('累计通过曲线', curve, curveKey)}${trend ? figure(trend.title + ' · ' + trend.boundary, trend.image, powderKey(trend.names)) : ''}</div>
 ${disclosure('查看详细配方', '<h2>当前配方</h2>' + recipeTable + scenarios)}
 ${disclosure('区间体积频率与差额', figure('区间体积频率', frequency) + '<h2>各区间的体积贡献</h2>' + table(['粒径（μm）', '当前', '目标', '目标−当前（百分点）', ...columns], intervals))}

@@ -42,7 +42,7 @@
       const ymax = data.unit === '%' ? 100 : Math.max(step, Math.ceil(peak / step) * step);
       const base = height - bottom;
       const yAt = value => base - (base - top) * value / ymax;
-      ctx.font = '12px system-ui, sans-serif';
+      ctx.font = '12px ' + palette.font;
       ctx.fillStyle = palette.muted;
       ctx.textAlign = 'left';
       ctx.fillText(data.axis, 8, 16);
@@ -94,10 +94,12 @@
           else ctx.moveTo(x, y);
         });
         ctx.stroke();
+        ctx.strokeStyle = palette.ring;
         series.values.forEach((value, k) => {
           ctx.beginPath();
-          ctx.arc(xAt(data.qs[k]), yAt(value), k === active ? 4.5 : 3, 0, 2 * Math.PI);
+          ctx.arc(xAt(data.qs[k]), yAt(value), k === active ? 5.5 : 4, 0, 2 * Math.PI);
           ctx.fill();
+          ctx.stroke();
         });
       });
     }
